@@ -3,40 +3,35 @@ import { APIUser } from "discord-api-types/v10";
 import { Contribution } from "./contributions";
 import { Addon } from "./addons";
 
-export interface Media {
-	type: string;
-	link: string;
-}
-
-export interface UserCreationParams {
+export interface User {
+	id: string; // discord user id
 	username: string; // username displayed online
+	bio: string; // bio displayed on site
 	uuid: string; // minecraft profile UUID
+	roles: string[]; // user permission roles
 	anonymous: boolean; // true if the user is anonymous
-	roles: string[]; // discord roles the user has, that can be modified by admin only
+	media?: Media[]; // user's social media pages for site
 }
 
-export interface Username {
+/**
+ * Payload from updating a user through the studio database page
+ * Discord ID already tracked from route parameter
+ * todo: probably add media editing capabilities for moderation?
+ */
+export type DatabaseUserUpdate = Omit<User, "id" | "media">;
+
+/** Basic user information for just reading getting names and nothing else */
+export interface UserInfo {
 	id?: string;
 	username?: string;
 	uuid?: string;
 }
 
-export interface UserProfile {
-	id?: string;
-	media?: Media[];
-	username?: string;
-	uuid?: string;
-	bio?: string;
-}
+/** What normal users can access from the API publicly */
+export type UserProfile = Partial<Omit<User, "anonymous">>;
 
 export interface UpdateUserProfile extends UserProfile {
 	anonymous: boolean;
-}
-
-export interface User extends UserCreationParams {
-	id: string; // discord user id
-	bio?: string;
-	media?: Media[];
 }
 
 export interface UserStats {
@@ -44,6 +39,11 @@ export interface UserStats {
 	total_anonymous: number;
 	total_roles: number;
 	total_per_roles: Record<string, number>;
+}
+
+export interface Media {
+	type: string;
+	link: string;
 }
 
 export interface FirestormUser extends User {
@@ -54,9 +54,9 @@ export interface FirestormUser extends User {
 export interface UserRepository {
 	getProfileOrCreate(discordUser: APIUser): Promise<User>;
 	getUserProfiles(authors: string[]): Promise<UserProfile[]>;
-	getNameById(id: string): Promise<Username>;
+	getNameById(id: string): Promise<UserInfo>;
 	getRaw(): Promise<Record<string, User>>;
-	getNames(): Promise<Username[]>;
+	getNames(): Promise<UserInfo[]>;
 	getUserById(id: string): Promise<User>;
 	getUsersByName(name: string): Promise<User[]>;
 	getContributionsById(id: string): Promise<Contribution[]>;

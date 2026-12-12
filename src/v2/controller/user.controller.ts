@@ -20,9 +20,9 @@ import {
 	Contribution,
 	UpdateUserProfile,
 	User,
-	UserCreationParams,
+	DatabaseUserUpdate,
 	UserStats,
-	Username,
+	UserInfo,
 } from "../interfaces";
 import UserService from "../service/user.service";
 import * as cache from "../tools/cache";
@@ -88,7 +88,7 @@ export class UserController extends Controller {
 	 * Get all usernames, UUIDs, and IDs
 	 */
 	@Get("names")
-	public getNames(): Promise<Username[]> {
+	public getNames(): Promise<UserInfo[]> {
 		return this.service.getNames();
 	}
 
@@ -152,7 +152,7 @@ export class UserController extends Controller {
 	 * @param id User ID
 	 */
 	@Get("{id}/name")
-	public getName(@Path() id: string): Promise<Username> {
+	public getName(@Path() id: string): Promise<UserInfo> {
 		return this.service.getNameById(id);
 	}
 
@@ -192,7 +192,7 @@ export class UserController extends Controller {
 	public async transferUserID(
 		@Path() old_id: string,
 		@Path() new_id: string,
-		@Body() body: UserCreationParams,
+		@Body() body: DatabaseUserUpdate,
 	): Promise<WriteConfirmation> {
 		// update and transfer in one (usually how user pages are used)
 		await this.update(old_id, body);
@@ -206,7 +206,7 @@ export class UserController extends Controller {
 	@Post("{id}")
 	@Security("discord", [])
 	@Security("bot")
-	public create(@Path() id: string, @Body() body: UserCreationParams): Promise<User> {
+	public create(@Path() id: string, @Body() body: DatabaseUserUpdate): Promise<User> {
 		return this.service.create(id, { ...body, id, media: [] });
 	}
 
@@ -218,7 +218,7 @@ export class UserController extends Controller {
 	@Put("{id}")
 	@Security("discord", ["account:update"])
 	@Security("bot")
-	public async update(@Path() id: string, @Body() body: UserCreationParams): Promise<User> {
+	public async update(@Path() id: string, @Body() body: DatabaseUserUpdate): Promise<User> {
 		return this.service.update(id, { ...body, id });
 	}
 

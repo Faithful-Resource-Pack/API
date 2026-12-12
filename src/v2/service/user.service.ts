@@ -7,7 +7,7 @@ import {
 	User,
 	UserProfile,
 	UserStats,
-	Username,
+	UserInfo,
 } from "../interfaces";
 import UserFirestormRepository from "../repository/user.repository";
 import { BadRequestError } from "../tools/errorTypes";
@@ -45,11 +45,11 @@ export default class UserService {
 		);
 	}
 
-	public getNames(): Promise<Username[]> {
+	public getNames(): Promise<UserInfo[]> {
 		return this.repo.getNames();
 	}
 
-	public getNameById(id: string): Promise<Username> {
+	public getNameById(id: string): Promise<UserInfo> {
 		return this.repo.getNameById(id);
 	}
 
@@ -117,7 +117,7 @@ export default class UserService {
 		user.bio = bio;
 
 		user.uuid = body.uuid || "";
-		user.media = body.media;
+		user.media = body.media || [];
 		user.anonymous = body.anonymous;
 
 		return this.update(id, user);

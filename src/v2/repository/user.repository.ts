@@ -6,10 +6,10 @@ import {
 	Addon,
 	Contribution,
 	User,
-	UserCreationParams,
+	DatabaseUserUpdate,
 	UserProfile,
 	UserRepository,
-	Username,
+	UserInfo,
 } from "../interfaces";
 import { NotFoundError } from "../tools/errorTypes";
 import AddonService from "../service/addon.service";
@@ -26,7 +26,7 @@ const mapUser = (user: Partial<User> & { id: string }): User => ({
 });
 
 export default class UserFirestormRepository implements UserRepository {
-	async getNameById(id: string): Promise<Username> {
+	async getNameById(id: string): Promise<UserInfo> {
 		const res = await users.get(id);
 		return {
 			id: res.id,
@@ -39,7 +39,7 @@ export default class UserFirestormRepository implements UserRepository {
 		return users.readRaw();
 	}
 
-	async getNames(): Promise<Username[]> {
+	async getNames(): Promise<UserInfo[]> {
 		const fields = await users.select({ fields: ["id", "username", "uuid", "anonymous"] });
 		return Object.values(fields).map(({ id, username, uuid, anonymous }) => {
 			if (anonymous) return { id };
@@ -187,7 +187,7 @@ export default class UserFirestormRepository implements UserRepository {
 		return arr.filter((el) => el.approval.status === "approved");
 	}
 
-	async update(id: string, user: UserCreationParams): Promise<User> {
+	async update(id: string, user: DatabaseUserUpdate): Promise<User> {
 		const current: User | Record<string, never> = await this.getUserById(id).catch(() => ({}));
 
 		// make sure optional fields don't get randomly removed
