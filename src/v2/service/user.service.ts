@@ -12,7 +12,7 @@ import {
 import UserFirestormRepository from "../repository/user.repository";
 import { BadRequestError } from "../tools/errorTypes";
 
-const MAX_BIO_LENGTH = 300;
+const MAX_BIO_LENGTH = 160;
 
 export default class UserService {
 	private readonly repo = new UserFirestormRepository();
