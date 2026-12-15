@@ -12,6 +12,7 @@ import {
 import UserFirestormRepository from "../repository/user.repository";
 import { BadRequestError } from "../tools/errorTypes";
 
+const MIN_USERNAME_LENGTH = 2;
 const MAX_BIO_LENGTH = 160;
 
 export default class UserService {
@@ -33,7 +34,6 @@ export default class UserService {
 					if (!allRoles.includes(role)) {
 						allRoles.push(role);
 						acc.total_roles++;
-
 						acc.total_per_roles[role] = 0;
 					}
 					acc.total_per_roles[role]++;
@@ -103,10 +103,19 @@ export default class UserService {
 	}
 
 	public async setProfileById(id: string, body: UpdateUserProfile): Promise<User> {
-		const user = await this.getUserById(id);
+		// save a request by fetching raw and using property directly
+		const users = await this.getRaw();
+		const user = users[id];
 
 		const username = (body.username || "").trim();
-		if (username.length === 0) throw new BadRequestError("Username cannot be empty");
+		if (username.length <= MIN_USERNAME_LENGTH)
+			throw new BadRequestError(`Username must be longer than ${MIN_USERNAME_LENGTH} characters`);
+		if (
+			Object.values(users).some(
+				(u) => u.username && u.username.toLowerCase() === username.toLowerCase(),
+			)
+		)
+			throw new BadRequestError("Username must be unique");
 
 		user.username = username;
 

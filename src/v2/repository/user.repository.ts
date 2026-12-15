@@ -1,6 +1,8 @@
 import { ID_FIELD, SearchOption, EditFieldOption, WriteConfirmation } from "firestorm-db";
+import { randomBytes } from "crypto";
 import { AxiosError } from "axios";
 import { APIUser } from "discord-api-types/v10";
+
 import { addons, contributions, users } from "../firestorm";
 import {
 	Addon,
@@ -11,8 +13,8 @@ import {
 	UserRepository,
 	UserInfo,
 } from "../interfaces";
-import { NotFoundError } from "../tools/errorTypes";
 import AddonService from "../service/addon.service";
+import { NotFoundError } from "../tools/errorTypes";
 
 const mapUser = (user: Partial<User> & { id: string }): User => ({
 	// falsy checking
@@ -66,20 +68,27 @@ export default class UserFirestormRepository implements UserRepository {
 		} catch (err: unknown) {
 			// unrelated issue
 			if (!(err instanceof NotFoundError)) throw err;
-
-			const empty: User = {
-				id,
-				// use discord username as default username (can be changed later in studio)
-				username: global_name || "",
-				bio: "",
-				uuid: "",
-				roles: [],
-				media: [],
-				anonymous: false,
-			};
-			await users.set(id, empty);
-			return this.getUserById(id);
 		}
+
+		const existingUsers = await this.getNames();
+
+		// if discord username is already taken add a few random characters at the end
+		const username = existingUsers.some(
+			(u) => u.username && u.username.toLowerCase() === global_name?.toLowerCase(),
+		)
+			? `${global_name}-${randomBytes(3).toString("hex")}`
+			: global_name;
+
+		await users.set(id, {
+			username: username || "",
+			bio: "",
+			uuid: "",
+			roles: [],
+			media: [],
+			anonymous: false,
+		});
+
+		return this.getUserById(id);
 	}
 
 	async getUsersByName(name: string): Promise<User[]> {
