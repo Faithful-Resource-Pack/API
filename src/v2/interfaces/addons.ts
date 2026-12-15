@@ -24,7 +24,7 @@ export interface AddonReviewBody {
 }
 
 export interface AddonReview extends AddonReviewBody {
-	author: null | string; // approval/deny/archive author -> Discord ID
+	reviewer: null | string; // reviewer's Discord ID, undefined if pending
 }
 
 export interface CreationAddon {

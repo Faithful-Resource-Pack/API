@@ -232,7 +232,7 @@ export default class AddonService {
 			slug: slugValue,
 			approval: {
 				status: "pending",
-				author: null,
+				reviewer: null,
 				reason: "Created add-on",
 			},
 		};
@@ -309,7 +309,7 @@ export default class AddonService {
 			last_updated: Date.now(),
 			approval: {
 				status: "pending",
-				author: null,
+				reviewer: null,
 				reason,
 			},
 		};
@@ -388,8 +388,8 @@ export default class AddonService {
 				type = "Add-on Review";
 
 				let username = "an unknown user";
-				if (approval.author) {
-					const user = await this.userService.getUserById(approval.author).catch(() => null);
+				if (approval.reviewer) {
+					const user = await this.userService.getUserById(approval.reviewer).catch(() => null);
 					if (user) username = user.username;
 				}
 

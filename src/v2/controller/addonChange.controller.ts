@@ -97,7 +97,7 @@ export class AddonChangeController extends Controller {
 
 		const review: AddonReview = {
 			...data,
-			author: String(request.user),
+			reviewer: String(request.user),
 		};
 
 		await this.service.review(addonID, review);

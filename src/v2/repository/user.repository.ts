@@ -163,12 +163,12 @@ export default class UserFirestormRepository implements UserRepository {
 			}));
 
 		const addonReviewerEdits = Object.values(rawAddons)
-			.filter((a) => a.approval.author === oldID)
+			.filter((a) => a.approval.reviewer === oldID)
 			.map<EditFieldOption<Addon>>((a) => ({
 				id: a[ID_FIELD],
 				field: "approval",
 				operation: "set",
-				value: { ...a.approval, author: newID },
+				value: { ...a.approval, reviewer: newID },
 			}));
 
 		if (addonAuthorEdits.length || addonReviewerEdits.length)

@@ -44,7 +44,7 @@ export default class AddonFileService {
 			// reput pending addon
 			addon.approval = {
 				status: "pending",
-				author: null,
+				reviewer: null,
 				reason: "Added or updated header image",
 			};
 
@@ -91,7 +91,7 @@ export default class AddonFileService {
 			// reput pending addon
 			addon.approval = {
 				status: "pending",
-				author: null,
+				reviewer: null,
 				reason: `Added screenshot "${filename}"`,
 			};
 
@@ -162,7 +162,7 @@ export default class AddonFileService {
 
 		addon.approval = {
 			reason: "Deleted header image",
-			author: null,
+			reviewer: null,
 			status: "pending",
 		};
 
@@ -177,7 +177,7 @@ export default class AddonFileService {
 		// reput pending addon
 		addon.approval = {
 			status: "denied",
-			author: null,
+			reviewer: null,
 			reason: "Add-on must have a header image",
 		};
 
