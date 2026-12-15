@@ -153,7 +153,7 @@ export default class UserFirestormRepository implements UserRepository {
 
 		// update user's addons
 		const rawAddons = await addons.readRaw();
-		const addonEdits = Object.values(rawAddons)
+		const addonAuthorEdits = Object.values(rawAddons)
 			.filter((a) => a.authors.includes(oldID))
 			.map<EditFieldOption<Addon>>((a) => ({
 				id: a[ID_FIELD],
@@ -162,7 +162,17 @@ export default class UserFirestormRepository implements UserRepository {
 				value: Array.from(new Set(a.authors.map((id) => (id === oldID ? newID : id)))),
 			}));
 
-		if (addonEdits.length) await addons.editFieldBulk(addonEdits);
+		const addonReviewerEdits = Object.values(rawAddons)
+			.filter((a) => a.approval.author === oldID)
+			.map<EditFieldOption<Addon>>((a) => ({
+				id: a[ID_FIELD],
+				field: "approval",
+				operation: "set",
+				value: { ...a.approval, author: newID },
+			}));
+
+		if (addonAuthorEdits.length || addonReviewerEdits.length)
+			await addons.editFieldBulk([...addonAuthorEdits, ...addonReviewerEdits]);
 
 		// remove user after set succeeds (prevent accidentally deleting user)
 		return users.remove(oldID);
