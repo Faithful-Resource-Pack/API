@@ -1,5 +1,5 @@
 import { AxiosError } from "axios";
-import status from "statuses";
+import { message as statusMessages } from "statuses";
 import { APIError } from "./errorTypes";
 
 interface ModifiedError {
@@ -16,8 +16,11 @@ function getCode(err: Record<string, any>) {
 }
 
 function getMessage(err: Record<string, any>) {
+	// axios error (firestorm)
 	if (err.response && err.response.data)
 		return err.response.data.error || err.response.data.message;
+
+	// generic error
 	return err.message || err;
 }
 
@@ -32,6 +35,7 @@ export default function handleError(err: any, route: string, method: string): AP
 	const stack: string = process.env.VERBOSE === "true" && err.stack ? err.stack : "";
 
 	let printed = false;
+
 	// silence post not found errors because they happen really frequently
 	if (process.env.VERBOSE === "true" && message !== "Post not found") {
 		console.error(`[${new Date().toUTCString()}] ${method} ${route}`);
@@ -47,16 +51,12 @@ export default function handleError(err: any, route: string, method: string): AP
 	// print some empty lines between each error so scrolling through logs doesn't give you a migraine
 	if (printed) console.error("\n\n");
 
-	let name: string = err?.response?.data?.name || err.name;
-
-	if (!name) {
-		try {
-			name = status(code).replace(/ /g, "");
-		} catch {
-			// you tried your best, we don't blame you
-			name = "Unknown Error";
-		}
-	}
+	// fall up the chain to be less and less specific if unknown
+	const name: string =
+		err?.response?.data?.name ||
+		err.name ||
+		statusMessages[code]?.replace(/ /g, "") ||
+		"Unknown Error";
 
 	const finalError = new APIError(name, code, message.toString());
 
