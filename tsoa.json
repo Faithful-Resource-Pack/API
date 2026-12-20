@@ -5,6 +5,11 @@
 		"./src/**/*",
 		"src/**/*controller.ts"
 	],
+	"routes": {
+		"basePath": "v2",
+		"routesDir": "build",
+		"authenticationModule": "src/v2/auth/index.ts"
+	},
 	"spec": {
 		"name": "Welcome to the Faithful API Docs",
 		"basePath": "v2",
@@ -45,10 +50,5 @@
 				}
 			}
 		}
-	},
-	"routes": {
-		"basePath": "v2",
-		"routesDir": "build",
-		"authenticationModule": "src/v2/auth/index.ts"
 	}
 }
