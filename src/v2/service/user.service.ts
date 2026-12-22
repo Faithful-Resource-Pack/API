@@ -10,6 +10,7 @@ import {
 	UserInfo,
 } from "../interfaces";
 import UserFirestormRepository from "../repository/user.repository";
+import ContributionService from "./contribution.service";
 import { BadRequestError } from "../tools/errorTypes";
 
 const MIN_USERNAME_LENGTH = 2;
@@ -17,6 +18,7 @@ const MAX_BIO_LENGTH = 160;
 
 export default class UserService {
 	private readonly repo = new UserFirestormRepository();
+	private readonly contributionService = new ContributionService();
 
 	public getRaw(): Promise<Record<string, User>> {
 		return this.repo.getRaw();
@@ -80,6 +82,10 @@ export default class UserService {
 
 	public getContributions(id: string): Promise<Contribution[]> {
 		return this.repo.getContributionsById(id);
+	}
+
+	public async getCurrentContributions(id: string): Promise<Contribution[]> {
+		return this.contributionService.getCurrent(await this.getContributions(id));
 	}
 
 	public getUserProfiles(users: string[]): Promise<UserProfile[]> {

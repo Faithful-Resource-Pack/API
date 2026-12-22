@@ -148,6 +148,15 @@ export class UserController extends Controller {
 	}
 
 	/**
+	 * Get all current contributions a user has made
+	 * @param id User ID
+	 */
+	@Get("{id}/contributions/current")
+	public getCurrentContributions(@Path() id: string): Promise<Contribution[]> {
+		return this.service.getCurrentContributions(id);
+	}
+
+	/**
 	 * Get the corresponding username for a given user ID
 	 * @param id User ID
 	 */
