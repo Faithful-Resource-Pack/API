@@ -85,7 +85,8 @@ export default class UserService {
 	}
 
 	public async getCurrentContributions(id: string): Promise<Contribution[]> {
-		return this.contributionService.getCurrent(await this.getContributions(id));
+		const contributions = await this.contributionService.getCurrent();
+		return contributions.filter((contrib) => contrib.authors.includes(id));
 	}
 
 	public getUserProfiles(users: string[]): Promise<UserProfile[]> {

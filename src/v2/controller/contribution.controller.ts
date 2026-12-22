@@ -40,8 +40,8 @@ export class ContributionController extends Controller {
 	 * Get all current contributions in the database (excludes replaced textures)
 	 */
 	@Get("current")
-	public async getCurrent(): Promise<Contribution[]> {
-		return this.service.getCurrent(Object.values(await this.service.getRaw()));
+	public getCurrent(): Promise<Contribution[]> {
+		return this.service.getCurrent();
 	}
 
 	/**

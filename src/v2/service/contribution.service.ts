@@ -22,10 +22,11 @@ export default class ContributionService {
 		return this.contributionRepo.getRaw();
 	}
 
-	async getCurrent(contributions: Contribution[]): Promise<Contribution[]> {
+	async getCurrent(): Promise<Contribution[]> {
+		const raw = await this.getRaw();
 		const grouped = Object.values(
 			// https://github.com/microsoft/TypeScript/issues/61706
-			Object.groupBy(contributions, ({ pack }) => pack) as Record<string, Contribution[]>,
+			Object.groupBy(Object.values(raw), ({ pack }) => pack) as Record<string, Contribution[]>,
 		);
 
 		// remove duplicates within each pack and return the whole thing
