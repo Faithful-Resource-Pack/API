@@ -1,7 +1,7 @@
 import { Addon, CreationFile, File, MulterFile } from "../interfaces";
 import { BadRequestError, NotFoundError } from "../tools/errorTypes";
-import FileService from "./file.service";
 import { WriteConfirmation } from "firestorm-db";
+import FileService from "./file.service";
 import AddonService from "./addon.service";
 import { URL } from "url";
 
@@ -43,30 +43,20 @@ export default class AddonFileService {
 		});
 	}
 
-	async getHeaderFileURL(id: number): Promise<string> {
+	async getHeader(id: number): Promise<File> {
 		const files = await this.getFiles(id);
 		const headerFile = files.find((f) => f.use === "header");
 		if (headerFile === undefined) throw new NotFoundError("Header file not found");
-		return headerFile.source;
+		return headerFile;
 	}
 
-	async getScreenshotFiles(id: number): Promise<File[]> {
+	async getScreenshots(id: number): Promise<File[]> {
 		const files = await this.getFiles(id);
 		return files.filter((f) => f.use === "screenshot");
 	}
 
-	async getScreenshotIds(id: number): Promise<string[]> {
-		const files = await this.getScreenshotFiles(id);
-		return Object.values(files).map((f) => f.id);
-	}
-
-	async getScreenshotURLs(id: number): Promise<string[]> {
-		const files = await this.getScreenshotFiles(id);
-		return Object.values(files).map((f) => f.source);
-	}
-
-	async getScreenshotURL(id: number, index: number): Promise<string> {
-		const files = await this.getScreenshotURLs(id);
+	async getScreenshot(id: number, index: number): Promise<File> {
+		const files = await this.getScreenshots(id);
 		return files[index];
 	}
 
@@ -189,13 +179,7 @@ export default class AddonFileService {
 			status: "pending",
 		};
 
-		// get existing screenshots
-		const files = await this.fileService
-			.getFilesByParent({ id: addon.id, type: "addons" })
-			.catch<File[]>(() => []);
-		const header = files.find((f) => f.use === "header");
-
-		if (header === undefined) throw new NotFoundError("Header not found");
+		const header = await this.getHeader(Number(addon.id));
 
 		// reput pending addon
 		addon.approval = {
@@ -211,19 +195,11 @@ export default class AddonFileService {
 
 	async deleteScreenshot(
 		idOrSlug: string,
-		indexOrSlug: number | string,
+		index: number,
 	): Promise<[WriteConfirmation, WriteConfirmation]> {
 		const [id] = await this.addonService.resolveId(idOrSlug);
 
-		// get existing screenshots
-		const files = await this.fileService
-			.getFilesByParent({ id, type: "addons" })
-			.catch<File[]>(() => []);
-		const screens = files.filter((f) => f.use === "screenshot");
-
-		// find precise screen, by id else by index
-		const foundScreen = screens.find((s) => s.id && s.id === String(indexOrSlug));
-		const screen = foundScreen || screens[Number(indexOrSlug)];
+		const screen = await this.getScreenshot(id, index);
 		if (screen === undefined) throw new NotFoundError("Screenshot not found");
 
 		// can be done live, no need to mark as pending again

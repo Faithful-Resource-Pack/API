@@ -93,18 +93,6 @@ export class AddonController extends Controller {
 	}
 
 	/**
-	 * Get all add-on files by ID or slug
-	 */
-	@Response<NotFoundError>(404)
-	@Response<PermissionError>(403)
-	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
-	@Get("{id_or_slug}/files")
-	public async getAddonFiles(@Path() id_or_slug: string): Promise<Addon | File[]> {
-		const [addonID] = await this.service.resolveId(id_or_slug);
-		return this.fileService.getFiles(addonID);
-	}
-
-	/**
 	 * Get add-on and files by ID or slug
 	 */
 	@Response<NotFoundError>(404)
@@ -129,37 +117,49 @@ export class AddonController extends Controller {
 	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
 	@Get("{id_or_slug}/header")
 	@SuccessResponse(302, "Redirect")
-	public async getHeaderFile(
+	public async redirectToHeader(
 		@Path() id_or_slug: string,
 		@Request() request: ExRequest,
 	): Promise<void> {
 		const [addonID] = await this.service.resolveId(id_or_slug);
-		const headerFileURL = await this.fileService.getHeaderFileURL(addonID);
-		request.res?.redirect(headerFileURL);
+		const header = await this.fileService.getHeader(addonID);
+		request.res?.redirect(header.source);
 	}
 
 	/**
-	 * Get a redirect URL for the requested screenshot
+	 * Get a redirect URL for the requested add-on screenshot
 	 * @param id_or_slug ID or slug of the requested add-on
-	 * @param index Screenshot index, starts at 0
+	 * @param index Screenshot index, starting at 0
 	 */
 	@Response<NotFoundError>(404)
 	@Response<PermissionError>(403)
 	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
 	@Get("{id_or_slug}/screenshots/{index}")
 	@SuccessResponse(302, "Redirect")
-	public async getScreenshot(
+	public async redirectToScreenshot(
 		@Path() id_or_slug: string,
 		@Path() index: number,
 		@Request() request: ExRequest,
 	) {
 		const [addonID] = await this.service.resolveId(id_or_slug);
-		const screenshotURL = await this.fileService.getScreenshotURL(addonID, index);
-		request.res?.redirect(screenshotURL);
+		const screenshot = await this.fileService.getScreenshot(addonID, index);
+		request.res?.redirect(screenshot.source);
 	}
 
 	/**
-	 * Get an add-on header image URL
+	 * Get all add-on files by ID or slug
+	 */
+	@Response<NotFoundError>(404)
+	@Response<PermissionError>(403)
+	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
+	@Get("{id_or_slug}/files")
+	public async getAddonFiles(@Path() id_or_slug: string): Promise<Addon | File[]> {
+		const [addonID] = await this.service.resolveId(id_or_slug);
+		return this.fileService.getFiles(addonID);
+	}
+
+	/**
+	 * Get add-on header image URL by ID or slug
 	 * @param id_or_slug ID or slug of the requested add-on
 	 * @returns Add-on header image URL
 	 */
@@ -167,13 +167,14 @@ export class AddonController extends Controller {
 	@Response<PermissionError>(403)
 	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
 	@Get("{id_or_slug}/files/header")
-	public async getHeaderURL(@Path() id_or_slug: string): Promise<string> {
+	public async getHeaderImage(@Path() id_or_slug: string): Promise<string> {
 		const [addonID] = await this.service.resolveId(id_or_slug);
-		return this.fileService.getHeaderFileURL(addonID);
+		const header = await this.fileService.getHeader(addonID);
+		return header.source;
 	}
 
 	/**
-	 * Get an array of URLs of all screenshots for the requested add-on
+	 * Get array of add-on screenshot URLs by ID or slug
 	 * @param id_or_slug ID or slug of the requested add-on
 	 */
 	@Response<NotFoundError>(404)
@@ -182,20 +183,23 @@ export class AddonController extends Controller {
 	@Get("{id_or_slug}/files/screenshots")
 	public async getScreenshots(@Path() id_or_slug: string): Promise<string[]> {
 		const [addonID] = await this.service.resolveId(id_or_slug);
-		return this.fileService.getScreenshotURLs(addonID);
+		const screenshots = await this.fileService.getScreenshots(addonID);
+		return screenshots.map((f) => f.source);
 	}
 
 	/**
-	 * Get an array of IDs of all screenshots for the requested add-on
+	 * Get add-on screenshot URL by ID or slug + index
 	 * @param id_or_slug ID or slug of the requested add-on
+	 * @param index Screenshot index, starting at 0
 	 */
 	@Response<NotFoundError>(404)
 	@Response<PermissionError>(403)
-	@Security("discord", ["addon:own", "Administrator", "Art Director Council"])
-	@Get("{id_or_slug}/files/screenshot-ids")
-	public async getScreenshotIds(@Path() id_or_slug: string): Promise<string[]> {
+	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
+	@Get("{id_or_slug}/files/screenshots/{index}")
+	public async getScreenshot(@Path() id_or_slug: string, @Path() index: number): Promise<string> {
 		const [addonID] = await this.service.resolveId(id_or_slug);
-		return this.fileService.getScreenshotIds(addonID);
+		const screenshot = await this.fileService.getScreenshot(addonID, index);
+		return screenshot.source;
 	}
 
 	/**

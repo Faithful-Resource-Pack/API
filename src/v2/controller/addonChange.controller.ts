@@ -158,13 +158,13 @@ export class AddonChangeController extends Controller {
 	 * @param index Deleted add-on screenshot index
 	 */
 	@Response<PermissionError>(403)
-	@Delete("{id_or_slug}/screenshots/{index_or_slug}")
+	@Delete("{id_or_slug}/screenshots/{index}")
 	@SuccessResponse(204)
 	@Security("discord", ["addon:own", "Administrator", "Art Director Council"])
 	public deleteAddonScreenshot(
 		@Path() id_or_slug: string,
-		@Path() index_or_slug: number | string,
+		@Path() index: number,
 	): Promise<WriteConfirmation[]> {
-		return this.fileService.deleteScreenshot(id_or_slug, index_or_slug);
+		return this.fileService.deleteScreenshot(id_or_slug, index);
 	}
 }
