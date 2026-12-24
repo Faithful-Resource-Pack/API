@@ -109,9 +109,10 @@ export default class UserService {
 		const username = (body.username || "").trim();
 		if (username.length <= MIN_USERNAME_LENGTH)
 			throw new BadRequestError(`Username must be longer than ${MIN_USERNAME_LENGTH} characters`);
+
 		if (
 			Object.values(users).some(
-				(u) => u.username && u.username.toLowerCase() === username.toLowerCase(),
+				(u) => u.username && u.username.toLowerCase() === username.toLowerCase() && u.id !== id,
 			)
 		)
 			throw new BadRequestError("Username must be unique");
