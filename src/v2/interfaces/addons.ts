@@ -13,8 +13,6 @@ export const AddonStatusValues = [...AddonStatusNotApproved, AddonStatusApproved
 export type AddonNotApproved = (typeof AddonStatusNotApproved)[number];
 export type AddonStatus = (typeof AddonStatusValues)[number];
 
-export type AddonProperty = "files" | "all";
-
 export interface AddonReviewBody {
 	status: AddonStatus;
 	// when pending => update reason
@@ -86,7 +84,6 @@ export interface AddonRepository {
 	getAddonById(id: number): Promise<Addon>;
 	getAddonBySlug(slug: string): Promise<Addon | undefined>;
 	getAddonByStatus(status: AddonStatus): Promise<Addon[]>;
-	getFilesById(addonId: string | number): Promise<File[]>;
 	create(addon: Addon): Promise<Addon>;
 	remove(id: string | number): Promise<WriteConfirmation>;
 	update(id: string | number, addon: Addon): Promise<Addon>;

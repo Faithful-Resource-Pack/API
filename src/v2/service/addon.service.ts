@@ -2,10 +2,8 @@ import { APIEmbed } from "discord-api-types/v10";
 import { WriteConfirmation } from "firestorm-db";
 import {
 	Addon,
-	AddonAll,
 	AddonCreationParam,
 	AddonDataParam,
-	AddonProperty,
 	AddonReview,
 	AddonStats,
 	AddonStatsAdmin,
@@ -13,7 +11,6 @@ import {
 	AddonStatusApproved,
 	CreationAddon,
 	CreationFile,
-	File,
 	FileParent,
 	UserProfile,
 } from "../interfaces";
@@ -42,38 +39,35 @@ const STATUS_TO_EMBED_COLOR = {
 };
 
 export default class AddonService {
-	private readonly userService = new UserService();
+	// only use for addon creation/full deletion, all other operations go in addonFiles.service.ts
 	private readonly fileService = new FileService();
+	private readonly userService = new UserService();
 
 	private readonly addonRepo = new AddonFirestormRepository();
 
-	public async getIdFromPath(idOrSlug: string): Promise<[number, Addon | undefined]> {
+	/** @note only use this if you need the id, use getAddonFromSlugOrId and its id property otherwise */
+	public async resolveId(idOrSlug: string): Promise<[number, Addon | undefined]> {
 		const intID = Number(idOrSlug);
 
-		// if slug
-		if (Number.isNaN(intID)) {
-			const addon = await this.getAddonBySlug(idOrSlug);
-			if (!addon) throw new NotFoundError(`Add-on ${idOrSlug} not found`);
-			return [Number(addon.id), addon];
-		}
+		// if it's id-like take the hot path and immediately return
+		if (!Number.isNaN(intID)) return [intID, undefined];
 
-		// else if id
-		return [intID, undefined];
-	}
-
-	public async getAddonFromSlugOrId(idOrSlug: string): Promise<[number, Addon]> {
-		const idAndAddon = await this.getIdFromPath(idOrSlug);
-		const id = idAndAddon[0];
-		const addon = idAndAddon[1] || (await this.getAddon(id));
-
+		// need addon to resolve slug anyways so returning it potentially saves a request later on
+		const addon = await this.getAddonBySlug(idOrSlug);
 		if (!addon) throw new NotFoundError(`Add-on ${idOrSlug} not found`);
-
-		return [id, addon];
+		return [Number(addon.id), addon];
 	}
 
-	public async getApprovedAddonFromSlugOrId(idOrSlug: string): Promise<[number, Addon]> {
-		const [id, addon] = await this.getAddonFromSlugOrId(idOrSlug);
-		if (addon.approval.status === "approved") return [id, addon];
+	public async getAddonFromSlugOrId(idOrSlug: string): Promise<Addon> {
+		const [id, addon] = await this.resolveId(idOrSlug);
+
+		// reuse addon if we already resolved it from the slug, otherwise actually fetch it
+		return addon === undefined ? this.getAddon(id) : addon;
+	}
+
+	public async getApprovedAddonFromSlugOrId(idOrSlug: string): Promise<Addon> {
+		const addon = await this.getAddonFromSlugOrId(idOrSlug);
+		if (addon.approval.status === "approved") return addon;
 
 		throw new NotFoundError("This add-on is not publicly available");
 	}
@@ -93,20 +87,8 @@ export default class AddonService {
 	}
 
 	async getAddonAuthorsProfiles(idOrSlug: string): Promise<UserProfile[]> {
-		const [, addon] = await this.getAddonFromSlugOrId(idOrSlug);
+		const addon = await this.getAddonFromSlugOrId(idOrSlug);
 		return this.userService.getUserProfiles(addon.authors);
-	}
-
-	async getFiles(id: number): Promise<File[]> {
-		if (Number.isNaN(id) || id < 0) throw new Error("Add-on IDs are integers greater than 0");
-		return this.addonRepo.getFilesById(id);
-	}
-
-	async getAll(id: number): Promise<AddonAll> {
-		if (Number.isNaN(id) || id < 0) throw new Error("Add-on IDs are integers greater than 0");
-
-		const results = await Promise.all([this.getAddon(id), this.getFiles(id)]);
-		return { ...results[0], files: results[1] };
 	}
 
 	async getStats<IsAdmin extends boolean>(
@@ -132,45 +114,6 @@ export default class AddonService {
 				},
 				{ ...starter, numbers: {} } as AddonStatsAdmin,
 			);
-	}
-
-	async getHeaderFileURL(id: number): Promise<string> {
-		const files = await this.getFiles(id);
-		const headerFile = files.find((f) => f.use === "header");
-
-		// if no header file, not found
-		if (headerFile === undefined) throw new NotFoundError("Header file not found");
-		return headerFile.source;
-	}
-
-	async getScreenshotsFiles(id: number): Promise<File[]> {
-		const files = await this.getFiles(id);
-		return files.filter((f) => f.use === "screenshot");
-	}
-
-	async getScreenshotIds(id: number): Promise<string[]> {
-		const files = await this.getScreenshotsFiles(id);
-		return Object.values(files).map((f) => f.id);
-	}
-
-	async getScreenshots(id: number): Promise<string[]> {
-		const files = await this.getScreenshotsFiles(id);
-		return Object.values(files).map((f) => f.source);
-	}
-
-	async getScreenshotURL(id: number, index: number): Promise<string> {
-		const files = await this.getFiles(id);
-
-		// if no files, not found
-		if (files === undefined) throw new NotFoundError("Files not found");
-
-		const screenshotFile = files.filter((f) => f.use === "screenshot")[index];
-
-		// if no header file, not found
-		if (screenshotFile === undefined) throw new NotFoundError("File not found");
-
-		const src = screenshotFile.source;
-		return src.startsWith("/") ? process.env.DB_IMAGE_ROOT + src : src;
 	}
 
 	getAddonBySlug(slug: string): Promise<Addon | undefined> {
@@ -318,12 +261,8 @@ export default class AddonService {
 	}
 
 	public async remove(id: string | number): Promise<WriteConfirmation[]> {
-		const parent: FileParent = {
-			type: "addons",
-			id: String(id),
-		};
-
-		const files = await this.getFiles(Number(id));
+		const parent: FileParent = { id: String(id), type: "addons" };
+		const files = await this.fileService.getFilesByParent(parent);
 
 		const imageDeleteProms = files
 			.filter((f) => ["header", "screenshot"].includes(f.use))
@@ -341,8 +280,8 @@ export default class AddonService {
 			// remove files from server
 			...imageDeleteProms,
 		]);
-		// wait for deletion to go through
 
+		// wait for deletion to go through
 		this.notifyAddonChange(addon, "deleted");
 		return res;
 	}
@@ -416,45 +355,5 @@ export default class AddonService {
 			];
 
 		return sendDiscordNotification({ embeds: [embed] });
-	}
-
-	public async getAddonProperty(id: number, property: AddonProperty): Promise<Addon | File[]> {
-		switch (property) {
-			case "files": {
-				const foundFiles = await this.getFiles(id);
-				return foundFiles.map((f) => {
-					if ((f.use === "header" || f.use === "screenshot") && f.source.startsWith("/"))
-						f.source = process.env.DB_IMAGE_ROOT + f.source;
-
-					if (
-						f.use === "download" &&
-						!f.source.startsWith("https://") &&
-						!f.source.startsWith("http://")
-					)
-						f.source = `http://${f.source}`;
-
-					return f;
-				});
-			}
-			case "all":
-			default: {
-				const addon = await this.getAll(id);
-				addon.files = addon.files.map((f) => {
-					if ((f.use === "header" || f.use === "screenshot") && f.source.startsWith("/"))
-						f.source = process.env.DB_IMAGE_ROOT + f.source;
-
-					if (
-						f.use === "download" &&
-						!f.source.startsWith("https://") &&
-						!f.source.startsWith("http://")
-					)
-						f.source = `http://${f.source}`;
-
-					return f;
-				});
-
-				return addon;
-			}
-		}
 	}
 }

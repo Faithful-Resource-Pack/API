@@ -24,7 +24,7 @@ export default async function isPublicSlug(request: ExRequest, scopes: string[])
 
 		// it's an addon slug and not a status
 		if (isAddonSlug(idOrSlug)) {
-			const addon = (await addonService.getAddonFromSlugOrId(idOrSlug))[1];
+			const addon = await addonService.getAddonFromSlugOrId(idOrSlug);
 			if (addon.approval.status === AddonStatusApproved) return true;
 		}
 	}

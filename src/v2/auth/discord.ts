@@ -85,7 +85,7 @@ async function isAddonOwner(request: ExRequest, scopes: string[], discordID: str
 	if (!scopes.includes("addon:own") && !scopes.includes("addon:approved")) return false;
 	const idOrSlug = request.params.id_or_slug;
 	if (isAddonSlug(idOrSlug)) {
-		const addon: Addon = (await addonService.getAddonFromSlugOrId(idOrSlug))[1];
+		const addon: Addon = await addonService.getAddonFromSlugOrId(idOrSlug);
 		if (addon.authors.includes(discordID)) return true;
 	}
 	return false;

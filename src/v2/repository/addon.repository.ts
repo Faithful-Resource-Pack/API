@@ -1,6 +1,6 @@
 import { WriteConfirmation } from "firestorm-db";
-import { addons, files } from "../firestorm";
-import { Addon, AddonRepository, AddonStatus, CreationAddon, File } from "../interfaces";
+import { addons } from "../firestorm";
+import { Addon, AddonRepository, AddonStatus, CreationAddon } from "../interfaces";
 
 export default class AddonFirestormRepository implements AddonRepository {
 	getRaw(): Promise<Record<string, Addon>> {
@@ -9,21 +9,6 @@ export default class AddonFirestormRepository implements AddonRepository {
 
 	getAddonById(id: number): Promise<Addon> {
 		return addons.get(id);
-	}
-
-	async getFilesById(addonId: string | number): Promise<File[]> {
-		return files.search([
-			{
-				field: "parent.id",
-				criteria: "==",
-				value: addonId,
-			},
-			{
-				field: "parent.type",
-				criteria: "==",
-				value: "addons",
-			},
-		]);
 	}
 
 	getAddonByStatus(status: AddonStatus): Promise<Addon[]> {

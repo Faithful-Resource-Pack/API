@@ -12,8 +12,8 @@ import {
 } from "tsoa";
 import {
 	Addon,
+	AddonAll,
 	AddonDownload,
-	AddonProperty,
 	AddonStats,
 	AddonStatsAdmin,
 	AddonStatus,
@@ -25,11 +25,13 @@ import {
 import AddonService from "../service/addon.service";
 import { NotAvailableError, NotFoundError, PermissionError } from "../tools/errorTypes";
 import * as cache from "../tools/cache";
+import AddonFileService from "../service/addonFiles.service";
 
 @Route("addons")
 @Tags("Add-ons")
 export class AddonController extends Controller {
 	private readonly service = new AddonService();
+	private readonly fileService = new AddonFileService();
 
 	/**
 	 * Get all add-ons in the collection
@@ -73,7 +75,7 @@ export class AddonController extends Controller {
 	public async getAddon(@Path() id_or_slug: string): Promise<Addon | Addon[]> {
 		if (AddonStatusValues.includes(id_or_slug as AddonStatus))
 			return this.service.getAddonsByStatus(id_or_slug as AddonStatus);
-		const [, addon] = await this.service.getAddonFromSlugOrId(id_or_slug);
+		const addon = await this.service.getAddonFromSlugOrId(id_or_slug);
 		return addon;
 	}
 
@@ -90,6 +92,31 @@ export class AddonController extends Controller {
 	}
 
 	/**
+	 * Get all add-on files by ID or slug
+	 */
+	@Response<NotFoundError>(404)
+	@Response<PermissionError>(403)
+	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
+	@Get("{id_or_slug}/files")
+	public async getAddonPropertyById(@Path() id_or_slug: string): Promise<Addon | File[]> {
+		const [addonID] = await this.service.resolveId(id_or_slug);
+		return this.fileService.getFiles(addonID);
+	}
+
+	/**
+	 * Get add-on and files by ID or slug
+	 */
+	@Response<NotFoundError>(404)
+	@Response<PermissionError>(403)
+	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
+	@Get("{id_or_slug}/all")
+	public async getFullAddon(@Path() id_or_slug: string): Promise<AddonAll> {
+		const addon = await this.service.getAddonFromSlugOrId(id_or_slug);
+		const files = await this.fileService.getFiles(Number(addon.id));
+		return { ...addon, files };
+	}
+
+	/**
 	 * Get a redirect URL for the requested add-on header
 	 * @param id_or_slug ID or slug of the requested add-on
 	 */
@@ -102,11 +129,9 @@ export class AddonController extends Controller {
 		@Path() id_or_slug: string,
 		@Request() request: ExRequest,
 	): Promise<void> {
-		const [addonID] = await this.service.getAddonFromSlugOrId(id_or_slug);
-		const headerFileURL = await this.service.getHeaderFileURL(addonID);
-		request.res?.redirect(
-			headerFileURL.startsWith("/") ? process.env.DB_IMAGE_ROOT + headerFileURL : headerFileURL,
-		);
+		const [addonID] = await this.service.resolveId(id_or_slug);
+		const headerFileURL = await this.fileService.getHeaderFileURL(addonID);
+		request.res?.redirect(headerFileURL);
 	}
 
 	/**
@@ -124,8 +149,8 @@ export class AddonController extends Controller {
 		@Path() index: number,
 		@Request() request: ExRequest,
 	) {
-		const [addonID] = await this.service.getAddonFromSlugOrId(id_or_slug);
-		const screenshotURL = await this.service.getScreenshotURL(addonID, index);
+		const [addonID] = await this.service.resolveId(id_or_slug);
+		const screenshotURL = await this.fileService.getScreenshotURL(addonID, index);
 		request.res?.redirect(screenshotURL);
 	}
 
@@ -139,11 +164,8 @@ export class AddonController extends Controller {
 	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
 	@Get("{id_or_slug}/files/header")
 	public async getHeaderURL(@Path() id_or_slug: string): Promise<string> {
-		const [addonID] = await this.service.getAddonFromSlugOrId(id_or_slug);
-		const headerFileURL = await this.service.getHeaderFileURL(addonID);
-		return headerFileURL.startsWith("/")
-			? process.env.DB_IMAGE_ROOT + headerFileURL
-			: headerFileURL;
+		const [addonID] = await this.service.resolveId(id_or_slug);
+		return this.fileService.getHeaderFileURL(addonID);
 	}
 
 	/**
@@ -155,9 +177,8 @@ export class AddonController extends Controller {
 	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
 	@Get("{id_or_slug}/files/screenshots")
 	public async getScreenshots(@Path() id_or_slug: string): Promise<string[]> {
-		const [addonID] = await this.service.getAddonFromSlugOrId(id_or_slug);
-		const screens = await this.service.getScreenshots(addonID);
-		return screens.map((s) => (s.startsWith("/") ? process.env.DB_IMAGE_ROOT + s : s));
+		const [addonID] = await this.service.resolveId(id_or_slug);
+		return this.fileService.getScreenshotURLs(addonID);
 	}
 
 	/**
@@ -169,8 +190,8 @@ export class AddonController extends Controller {
 	@Security("discord", ["addon:own", "Administrator", "Art Director Council"])
 	@Get("{id_or_slug}/files/screenshot-ids")
 	public async getScreenshotIds(@Path() id_or_slug: string): Promise<string[]> {
-		const [addonID] = await this.service.getAddonFromSlugOrId(id_or_slug);
-		return this.service.getScreenshotIds(addonID);
+		const [addonID] = await this.service.resolveId(id_or_slug);
+		return this.fileService.getScreenshotIds(addonID);
 	}
 
 	/**
@@ -182,40 +203,15 @@ export class AddonController extends Controller {
 	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
 	@Get("{id_or_slug}/files/downloads")
 	public async getDownloads(@Path() id_or_slug: string): Promise<AddonDownload[]> {
-		const [addonID] = await this.service.getAddonFromSlugOrId(id_or_slug);
-		const files = await this.service.getFiles(addonID);
-		const downloads = files
-			.filter((f) => f.use === "download")
-			.map((file) => {
-				if (!file.source.startsWith("https://") && !file.source.startsWith("http://"))
-					file.source = `http://${file.source}`;
-				return file;
-			})
-			.reduce<Record<string, AddonDownload>>((acc, file) => {
-				const key = file.name || "Unknown Download";
-				acc[key] ||= { key, links: [] };
-				acc[key].links.push(file.source);
-				return acc;
-			}, {});
+		const [addonID] = await this.service.resolveId(id_or_slug);
+		const downloads = await this.fileService.getDownloads(addonID);
+		const uniqueDownloads = downloads.reduce<Record<string, AddonDownload>>((acc, file) => {
+			const key = file.name || "Unknown Download";
+			acc[key] ||= { key, links: [] };
+			acc[key].links.push(file.source);
+			return acc;
+		}, {});
 
-		return Object.values(downloads);
-	}
-
-	// this must go after any other routes so that {property} doesn't override other methods
-	// todo: Don't Do This
-
-	/**
-	 * Get any add-on property by ID or slug
-	 */
-	@Response<NotFoundError>(404)
-	@Response<PermissionError>(403)
-	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
-	@Get("{id_or_slug}/{property}")
-	public async getAddonPropertyById(
-		@Path() id_or_slug: string,
-		@Path() property: AddonProperty,
-	): Promise<Addon | File[]> {
-		const [addonID] = await this.service.getAddonFromSlugOrId(id_or_slug);
-		return this.service.getAddonProperty(addonID, property);
+		return Object.values(uniqueDownloads);
 	}
 }

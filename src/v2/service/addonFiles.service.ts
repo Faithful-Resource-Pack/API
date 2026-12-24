@@ -23,19 +23,67 @@ export default class AddonFileService {
 		return addon.approval.status === "pending" && addon.approval.reason === "Created add-on";
 	}
 
-	public async postHeader(
-		idOrSlug: string,
-		filename: string,
-		multerFile: MulterFile,
-	): Promise<File> {
+	async getFiles(id: number): Promise<File[]> {
+		if (Number.isNaN(id) || id < 0) throw new Error("Add-on IDs are integers greater than 0");
+		const files = await this.fileService.getFilesByParent({ id, type: "addons" });
+
+		// since this is the source point for all files resolve the urls here so it's done everywhere
+		return files.map((f) => {
+			if ((f.use === "header" || f.use === "screenshot") && f.source.startsWith("/"))
+				f.source = process.env.DB_IMAGE_ROOT + f.source;
+
+			if (
+				f.use === "download" &&
+				!f.source.startsWith("https://") &&
+				!f.source.startsWith("http://")
+			)
+				f.source = `http://${f.source}`;
+
+			return f;
+		});
+	}
+
+	async getHeaderFileURL(id: number): Promise<string> {
+		const files = await this.getFiles(id);
+		const headerFile = files.find((f) => f.use === "header");
+		if (headerFile === undefined) throw new NotFoundError("Header file not found");
+		return headerFile.source;
+	}
+
+	async getScreenshotFiles(id: number): Promise<File[]> {
+		const files = await this.getFiles(id);
+		return files.filter((f) => f.use === "screenshot");
+	}
+
+	async getScreenshotIds(id: number): Promise<string[]> {
+		const files = await this.getScreenshotFiles(id);
+		return Object.values(files).map((f) => f.id);
+	}
+
+	async getScreenshotURLs(id: number): Promise<string[]> {
+		const files = await this.getScreenshotFiles(id);
+		return Object.values(files).map((f) => f.source);
+	}
+
+	async getScreenshotURL(id: number, index: number): Promise<string> {
+		const files = await this.getScreenshotURLs(id);
+		return files[index];
+	}
+
+	async getDownloads(id: number): Promise<File[]> {
+		const files = await this.getFiles(id);
+		return files.filter((f) => f.use === "download");
+	}
+
+	async postHeader(idOrSlug: string, filename: string, multerFile: MulterFile): Promise<File> {
 		this.validateImageType(multerFile.mimetype);
 		const { buffer } = multerFile;
 
-		const [addonID, addon] = await this.addonService.getAddonFromSlugOrId(idOrSlug);
+		const addon = await this.addonService.getAddonFromSlugOrId(idOrSlug);
 		const { slug } = addon;
 
 		// try to remove current header
-		await this.deleteHeader(String(addonID)).catch(() => {});
+		await this.deleteHeader(String(addon.id)).catch(() => {});
 
 		const extension = filename.split(".").pop();
 		const uploadLocation = `/images/addons/${slug}/header.${extension}`;
@@ -48,7 +96,7 @@ export default class AddonFileService {
 				reason: "Added or updated header image",
 			};
 
-			await this.addonService.saveUpdate(addonID, addon);
+			await this.addonService.saveUpdate(addon.id, addon);
 		}
 
 		// upload file
@@ -58,7 +106,7 @@ export default class AddonFileService {
 			name: "header",
 			use: "header",
 			parent: {
-				id: String(addonID),
+				id: String(addon.id),
 				type: "addons",
 			},
 			type: "url",
@@ -71,15 +119,11 @@ export default class AddonFileService {
 		return this.fileService.getFileById(id);
 	}
 
-	public async postScreenshot(
-		idOrSlug: string,
-		filename: string,
-		multerFile: MulterFile,
-	): Promise<File> {
+	async postScreenshot(idOrSlug: string, filename: string, multerFile: MulterFile): Promise<File> {
 		this.validateImageType(multerFile.mimetype);
 		const { buffer } = multerFile;
 
-		const [addonID, addon] = await this.addonService.getAddonFromSlugOrId(idOrSlug);
+		const addon = await this.addonService.getAddonFromSlugOrId(idOrSlug);
 
 		// new random name based on time and random part
 		const newName = Date.now().toString(36) + Math.random().toString(36).slice(2);
@@ -95,7 +139,7 @@ export default class AddonFileService {
 				reason: `Added screenshot "${filename}"`,
 			};
 
-			await this.addonService.saveUpdate(addonID, addon);
+			await this.addonService.saveUpdate(addon.id, addon);
 		}
 
 		// upload file
@@ -105,7 +149,7 @@ export default class AddonFileService {
 			name: `screen${newName}`,
 			use: "screenshot",
 			parent: {
-				id: addonID,
+				id: addon.id,
 				type: "addons",
 			},
 			type: "url",
@@ -117,7 +161,7 @@ export default class AddonFileService {
 		return this.fileService.getFileById(id);
 	}
 
-	private async deleteFile(file: File): Promise<[WriteConfirmation, WriteConfirmation]> {
+	async deleteFile(file: File): Promise<[WriteConfirmation, WriteConfirmation]> {
 		// I really wish there was a ternary operator for error handling lol
 		let source: string;
 		try {
@@ -136,29 +180,8 @@ export default class AddonFileService {
 		]);
 	}
 
-	public async deleteScreenshot(
-		idOrSlug: string,
-		indexOrSlug: number | string,
-	): Promise<[WriteConfirmation, WriteConfirmation]> {
-		const [addonID] = await this.addonService.getAddonFromSlugOrId(idOrSlug);
-
-		// get existing screenshots
-		const files = await this.fileService
-			.getFilesByParent({ id: addonID, type: "addons" })
-			.catch<File[]>(() => []);
-		const screens = files.filter((f) => f.use === "screenshot");
-
-		// find precise screen, by id else by index
-		const foundScreen = screens.find((s) => s.id && s.id === String(indexOrSlug));
-		const screen = foundScreen || screens[Number(indexOrSlug)];
-		if (screen === undefined) throw new NotFoundError("Screenshot not found");
-
-		// can be done live, no need to mark as pending again
-		return this.deleteFile(screen);
-	}
-
-	public async deleteHeader(idOrSlug: string): Promise<[WriteConfirmation, WriteConfirmation]> {
-		const [addonID, addon] = await this.addonService.getAddonFromSlugOrId(idOrSlug);
+	async deleteHeader(idOrSlug: string): Promise<[WriteConfirmation, WriteConfirmation]> {
+		const addon = await this.addonService.getAddonFromSlugOrId(idOrSlug);
 
 		addon.approval = {
 			reason: "Deleted header image",
@@ -168,7 +191,7 @@ export default class AddonFileService {
 
 		// get existing screenshots
 		const files = await this.fileService
-			.getFilesByParent({ id: addonID, type: "addons" })
+			.getFilesByParent({ id: addon.id, type: "addons" })
 			.catch<File[]>(() => []);
 		const header = files.find((f) => f.use === "header");
 
@@ -181,8 +204,29 @@ export default class AddonFileService {
 			reason: "Add-on must have a header image",
 		};
 
-		// addon is invalid so it makes no sense to notify at this point
-		await this.addonService.saveUpdate(addonID, addon, false);
+		// addon is invalid so it makes no sense to notify until it's been updated
+		await this.addonService.saveUpdate(addon.id, addon, false);
 		return this.deleteFile(header);
+	}
+
+	async deleteScreenshot(
+		idOrSlug: string,
+		indexOrSlug: number | string,
+	): Promise<[WriteConfirmation, WriteConfirmation]> {
+		const [id] = await this.addonService.resolveId(idOrSlug);
+
+		// get existing screenshots
+		const files = await this.fileService
+			.getFilesByParent({ id, type: "addons" })
+			.catch<File[]>(() => []);
+		const screens = files.filter((f) => f.use === "screenshot");
+
+		// find precise screen, by id else by index
+		const foundScreen = screens.find((s) => s.id && s.id === String(indexOrSlug));
+		const screen = foundScreen || screens[Number(indexOrSlug)];
+		if (screen === undefined) throw new NotFoundError("Screenshot not found");
+
+		// can be done live, no need to mark as pending again
+		return this.deleteFile(screen);
 	}
 }

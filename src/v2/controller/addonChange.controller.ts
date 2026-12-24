@@ -66,7 +66,7 @@ export class AddonChangeController extends Controller {
 		@Body() body: AddonUpdateParam,
 		@Request() request: ExRequestWithAuth<string>,
 	): Promise<Addon> {
-		const [id, addon] = await this.service.getAddonFromSlugOrId(id_or_slug);
+		const addon = await this.service.getAddonFromSlugOrId(id_or_slug);
 
 		// if not an author wants to delete the addon
 		if (!addon.authors.includes(request.user)) {
@@ -76,7 +76,7 @@ export class AddonChangeController extends Controller {
 				throw new BadRequestError("Add-on authors must include the user submitting the add-on");
 		}
 
-		return this.service.update(id, body, body.reason);
+		return this.service.update(Number(addon.id), body, body.reason);
 	}
 
 	/**
@@ -93,7 +93,7 @@ export class AddonChangeController extends Controller {
 		@Body() data: AddonReviewBody,
 		@Request() request: ExRequestWithAuth<string>,
 	): Promise<void> {
-		const [addonID] = await this.service.getIdFromPath(id_or_slug);
+		const [addonID] = await this.service.resolveId(id_or_slug);
 
 		const review: AddonReview = {
 			...data,
@@ -115,7 +115,7 @@ export class AddonChangeController extends Controller {
 	@SuccessResponse(204)
 	@Security("discord", ["addon:own", "Administrator", "Art Director Council"])
 	public async deleteAddon(@Path() id_or_slug: string): Promise<WriteConfirmation[]> {
-		const [addonID] = await this.service.getIdFromPath(id_or_slug);
+		const [addonID] = await this.service.resolveId(id_or_slug);
 		return this.service.remove(addonID);
 	}
 
