@@ -31,7 +31,7 @@
 	"dependencies": {
 		"@tsoa/runtime": "^6.6.0",
 		"api-error-handler": "^1.0.0",
-		"axios": "^1.22.0",
+		"axios": "^1.23.0",
 		"body-parser": "^2.4.0",
 		"cloudflare": "^7.5.0",
 		"cors": "^2.8.6",

@@ -6,8 +6,7 @@ import {
 	Submission,
 	SubmissionRepository,
 } from "../interfaces";
-import { submissions } from "../firestorm/packs/submissions";
-import { contributions, packs } from "../firestorm";
+import { contributions, packs, submissions } from "../firestorm";
 
 export default class SubmissionFirestormRepository implements SubmissionRepository {
 	getRaw(): Promise<Record<string, Submission>> {

@@ -11,15 +11,13 @@ import {
 	Path,
 	TextureAll,
 	Use,
-} from "../../interfaces";
-import "../config";
-import * as cache from "../../tools/cache";
+} from "../interfaces";
+import "./config";
 
-import { uses } from "./uses";
-import { paths } from "./paths";
-import { contributions, packs } from "..";
-import versionSorter from "../../tools/versionSorter";
-import { NotFoundError } from "../../tools/errorTypes";
+import { contributions, packs, uses, paths } from ".";
+import versionSorter from "../tools/versionSorter";
+import { NotFoundError } from "../tools/errorTypes";
+import * as cache from "../tools/cache";
 
 /**
  * Request-less version of texture.url() for bulk usage

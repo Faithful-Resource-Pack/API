@@ -1,5 +1,5 @@
 import { WriteConfirmation } from "firestorm-db";
-import { settings } from "../firestorm/index";
+import { settings } from "../firestorm";
 import { SettingsRepository } from "../interfaces";
 
 export default class SettingsFirestormRepository implements SettingsRepository {

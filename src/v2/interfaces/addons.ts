@@ -24,18 +24,18 @@ export interface AddonReviewBody {
 }
 
 export interface AddonReview extends AddonReviewBody {
-	reviewer: null | string; // reviewer's Discord ID, undefined if pending
+	reviewer: string | null; // reviewer's Discord ID, null if pending
 }
 
 export interface CreationAddon {
 	name: string; // add-on name (> 5 && < 30)
-	slug: string; // used in link (ex: 'www.faithfulpack.net/addons/Faithful3D')
+	slug: string; // used in link (ex: 'https://faithfulpack.net/addons/faithful-3d')
 	description: string; // addon description (> 256 && < 4096)
 	authors: string[]; // discord users IDs
 	options: {
-		optifine: boolean; // true if the pack require optifine to work properly
-		tags: string[]; // add-on tags
 		packs: string[]; // supported packs
+		tags: string[]; // add-on tags
+		optifine: boolean; // true if the pack require optifine to work properly
 	};
 	embed_description?: string;
 	created?: number;

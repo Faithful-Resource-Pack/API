@@ -1,7 +1,6 @@
 import firestorm from "firestorm-db";
 import { Addon, Contribution, FirestormUser } from "../interfaces";
-import { contributions } from ".";
-import { addons } from "./addons";
+import { addons, contributions } from ".";
 import "./config";
 
 export const users = firestorm.collection<FirestormUser>("users", (el) => {

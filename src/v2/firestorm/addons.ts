@@ -1,6 +1,6 @@
 import firestorm from "firestorm-db";
 import { AddonAll, File, FirestormAddon } from "../interfaces";
-import { files } from "./files";
+import { files } from ".";
 import "./config";
 
 export const addons = firestorm.collection<FirestormAddon>("addons", (el) => {

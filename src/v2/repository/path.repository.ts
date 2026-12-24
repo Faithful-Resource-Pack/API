@@ -1,7 +1,6 @@
 import { ID_FIELD, SearchOption, WriteConfirmation } from "firestorm-db";
 import { InputPath, Path, PathRepository } from "../interfaces";
-import { paths } from "../firestorm/textures/paths";
-import { settings } from "../firestorm";
+import { settings, paths } from "../firestorm";
 import versionSorter from "../tools/versionSorter";
 
 export default class PathFirestormRepository implements PathRepository {
