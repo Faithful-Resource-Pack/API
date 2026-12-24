@@ -1,5 +1,5 @@
 import { WriteConfirmation } from "firestorm-db";
-import { PackID } from ".";
+import { PackID, UserInfo } from ".";
 
 export interface ContributionCreationParams {
 	date: number; // unix timestamp
@@ -12,10 +12,7 @@ export interface Contribution extends ContributionCreationParams {
 	id: string; // contribution unique id
 }
 
-export interface ContributionAuthor {
-	id: string; // discord user id
-	username?: string; // display name
-	uuid?: string; // user Minecraft uuid
+export interface ContributionAuthor extends UserInfo {
 	contributions: number; // total contribution count
 }
 

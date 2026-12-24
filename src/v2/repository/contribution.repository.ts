@@ -64,25 +64,27 @@ export default class ContributionFirestormRepository implements ContributionsRep
 
 	async getAuthors(): Promise<ContributionAuthor[]> {
 		// don't use values because we need duplicates
-		const contributionSelect = await contributions.select({ fields: ["authors"] });
+		const [contributionSelect, userSelect] = await Promise.all([
+			contributions.select({ fields: ["authors"] }),
+			users.select({ fields: ["username", "uuid", "anonymous"] }),
+		]);
+
 		const authors = Object.values(contributionSelect).flatMap((c) => c.authors);
 
-		type PartialAuthor = Pick<ContributionAuthor, "id" | "contributions">;
-		const out = authors.reduce<Record<string, PartialAuthor>>((acc, id) => {
-			acc[id] ||= { id, contributions: 0 };
-			acc[id].contributions++;
+		const out = authors.reduce<Record<string, number>>((acc, id) => {
+			acc[id] ||= 0;
+			acc[id]++;
 			return acc;
 		}, {});
 
-		const userSelect = await users.select({ fields: ["username", "uuid", "anonymous"] });
-		return Object.values(out).map((author: ContributionAuthor) => {
-			const user = userSelect[author.id];
-			if (user && !user.anonymous) {
-				author.username = user.username;
-				author.uuid = user.uuid;
-			}
-
-			return author;
+		return Object.entries(out).map<ContributionAuthor>(([id, contributions]) => {
+			const user = userSelect[id];
+			return {
+				id,
+				username: user?.username ? user.username : undefined,
+				uuid: user?.uuid ? user.uuid : undefined,
+				contributions,
+			};
 		});
 	}
 
