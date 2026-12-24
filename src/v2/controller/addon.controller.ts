@@ -78,6 +78,18 @@ export class AddonController extends Controller {
 	}
 
 	/**
+	 * Get all author profiles for the given add-on
+	 * @param id_or_slug ID or slug of the requested add-on
+	 */
+	@Response<NotFoundError>(404)
+	@Response<PermissionError>(403)
+	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
+	@Get("{id_or_slug}/authors")
+	public getAddonAuthorsProfiles(@Path() id_or_slug: string): Promise<UserProfile[]> {
+		return this.service.getAddonAuthorsProfiles(id_or_slug);
+	}
+
+	/**
 	 * Get a redirect URL for the requested add-on header
 	 * @param id_or_slug ID or slug of the requested add-on
 	 */
@@ -91,37 +103,47 @@ export class AddonController extends Controller {
 		@Request() request: ExRequest,
 	): Promise<void> {
 		const [addonID] = await this.service.getAddonFromSlugOrId(id_or_slug);
-		let headerFileURL = await this.service.getHeaderFileURL(addonID);
-		if (headerFileURL.startsWith("/")) headerFileURL = process.env.DB_IMAGE_ROOT + headerFileURL;
-
-		request.res?.redirect(headerFileURL);
+		const headerFileURL = await this.service.getHeaderFileURL(addonID);
+		request.res?.redirect(
+			headerFileURL.startsWith("/") ? process.env.DB_IMAGE_ROOT + headerFileURL : headerFileURL,
+		);
 	}
 
 	/**
-	 * Get all author profiles for the given add-on
+	 * Get a redirect URL for the requested screenshot
 	 * @param id_or_slug ID or slug of the requested add-on
+	 * @param index Screenshot index, starts at 0
 	 */
 	@Response<NotFoundError>(404)
 	@Response<PermissionError>(403)
 	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
-	@Get("{id_or_slug}/authors")
-	public getAddonAuthorsProfiles(@Path() id_or_slug: string): Promise<UserProfile[]> {
-		return this.service.getAddonAuthorsProfiles(id_or_slug);
+	@Get("{id_or_slug}/screenshots/{index}")
+	@SuccessResponse(302, "Redirect")
+	public async getScreenshot(
+		@Path() id_or_slug: string,
+		@Path() index: number,
+		@Request() request: ExRequest,
+	) {
+		const [addonID] = await this.service.getAddonFromSlugOrId(id_or_slug);
+		const screenshotURL = await this.service.getScreenshotURL(addonID, index);
+		request.res?.redirect(screenshotURL);
 	}
 
 	/**
-	 * Get any add-on property by ID or slug
+	 * Get an add-on header image URL
+	 * @param id_or_slug ID or slug of the requested add-on
+	 * @returns Add-on header image URL
 	 */
 	@Response<NotFoundError>(404)
 	@Response<PermissionError>(403)
 	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
-	@Get("{id_or_slug}/{property}")
-	public async getAddonPropertyById(
-		@Path() id_or_slug: string,
-		@Path() property: AddonProperty,
-	): Promise<Addon | File[]> {
+	@Get("{id_or_slug}/files/header")
+	public async getHeaderURL(@Path() id_or_slug: string): Promise<string> {
 		const [addonID] = await this.service.getAddonFromSlugOrId(id_or_slug);
-		return this.service.getAddonProperty(addonID, property);
+		const headerFileURL = await this.service.getHeaderFileURL(addonID);
+		return headerFileURL.startsWith("/")
+			? process.env.DB_IMAGE_ROOT + headerFileURL
+			: headerFileURL;
 	}
 
 	/**
@@ -145,14 +167,14 @@ export class AddonController extends Controller {
 	@Response<NotFoundError>(404)
 	@Response<PermissionError>(403)
 	@Security("discord", ["addon:own", "Administrator", "Art Director Council"])
-	@Get("{id_or_slug}/files/screenshots-ids")
-	public async getScreenshotsIds(@Path() id_or_slug: string): Promise<string[]> {
+	@Get("{id_or_slug}/files/screenshot-ids")
+	public async getScreenshotIds(@Path() id_or_slug: string): Promise<string[]> {
 		const [addonID] = await this.service.getAddonFromSlugOrId(id_or_slug);
-		return this.service.getScreenshotsIds(addonID);
+		return this.service.getScreenshotIds(addonID);
 	}
 
 	/**
-	 * Get an array of URLs of all screenshots for the requested add-on
+	 * Get an array of downloads for the requested add-on
 	 * @param id_or_slug ID or slug of the requested add-on
 	 */
 	@Response<NotFoundError>(404)
@@ -171,50 +193,29 @@ export class AddonController extends Controller {
 			})
 			.reduce<Record<string, AddonDownload>>((acc, file) => {
 				const key = file.name || "Unknown Download";
-				acc[key] ||= {
-					key,
-					links: [],
-				};
+				acc[key] ||= { key, links: [] };
 				acc[key].links.push(file.source);
 				return acc;
 			}, {});
+
 		return Object.values(downloads);
 	}
 
+	// this must go after any other routes so that {property} doesn't override other methods
+	// todo: Don't Do This
+
 	/**
-	 * Get a redirect URL for the requested screenshot
-	 * @param id_or_slug ID or slug of the requested add-on
-	 * @param index Screenshot index, starts at 0
+	 * Get any add-on property by ID or slug
 	 */
 	@Response<NotFoundError>(404)
 	@Response<PermissionError>(403)
 	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
-	@Get("{id_or_slug}/files/screenshots/{index}")
-	@SuccessResponse(302, "Redirect")
-	public async getScreenshot(
+	@Get("{id_or_slug}/{property}")
+	public async getAddonPropertyById(
 		@Path() id_or_slug: string,
-		@Path() index: number,
-		@Request() request: ExRequest,
-	) {
+		@Path() property: AddonProperty,
+	): Promise<Addon | File[]> {
 		const [addonID] = await this.service.getAddonFromSlugOrId(id_or_slug);
-		const screenshotURL = await this.service.getScreenshotURL(addonID, index);
-		request.res?.redirect(screenshotURL);
-	}
-
-	/**
-	 * Get an add-on header image URL
-	 * @param id_or_slug ID or slug of the requested add-on
-	 * @returns Add-on header image URL
-	 */
-	@Response<NotFoundError>(404)
-	@Response<PermissionError>(403)
-	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
-	@Get("{id_or_slug}/files/header")
-	public async getHeaderURL(@Path() id_or_slug: string): Promise<string> {
-		const [addonID] = await this.service.getAddonFromSlugOrId(id_or_slug);
-		let headerFileURL = await this.service.getHeaderFileURL(addonID);
-		if (headerFileURL.startsWith("/")) headerFileURL = process.env.DB_IMAGE_ROOT + headerFileURL;
-
-		return headerFileURL;
+		return this.service.getAddonProperty(addonID, property);
 	}
 }

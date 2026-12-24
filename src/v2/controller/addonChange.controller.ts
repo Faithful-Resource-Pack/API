@@ -43,7 +43,7 @@ export class AddonChangeController extends Controller {
 	@Post("")
 	@SuccessResponse(201, "Addon created")
 	@Security("discord", [])
-	public addonCreate(
+	public createAddon(
 		@Body() body: AddonCreationParam,
 		@Request() request: ExRequestWithAuth<string>,
 	): Promise<Addon> {
@@ -61,7 +61,7 @@ export class AddonChangeController extends Controller {
 	@Patch("{id_or_slug}")
 	@SuccessResponse(204)
 	@Security("discord", ["addon:own", "Administrator", "Art Director Council"])
-	public async addonUpdate(
+	public async updateAddon(
 		@Path() id_or_slug: string,
 		@Body() body: AddonUpdateParam,
 		@Request() request: ExRequestWithAuth<string>,
@@ -88,7 +88,7 @@ export class AddonChangeController extends Controller {
 	@Put("{id_or_slug}/review")
 	@SuccessResponse(204)
 	@Security("discord", ["Administrator", "Art Director Council"])
-	public async addonReview(
+	public async reviewAddon(
 		@Path() id_or_slug: string,
 		@Body() data: AddonReviewBody,
 		@Request() request: ExRequestWithAuth<string>,
@@ -114,7 +114,7 @@ export class AddonChangeController extends Controller {
 	@Delete("{id_or_slug}")
 	@SuccessResponse(204)
 	@Security("discord", ["addon:own", "Administrator", "Art Director Council"])
-	public async addonDelete(@Path() id_or_slug: string): Promise<WriteConfirmation[]> {
+	public async deleteAddon(@Path() id_or_slug: string): Promise<WriteConfirmation[]> {
 		const [addonID] = await this.service.getIdFromPath(id_or_slug);
 		return this.service.remove(addonID);
 	}
@@ -145,14 +145,11 @@ export class AddonChangeController extends Controller {
 	 * @param index Deleted add-on screenshot index
 	 */
 	@Response<PermissionError>(403)
-	@Delete("{id_or_slug}/screenshots/{index_or_slug}")
+	@Delete("{id_or_slug}/header")
 	@SuccessResponse(204)
 	@Security("discord", ["addon:own", "Administrator", "Art Director Council"])
-	public addonDeleteScreenshot(
-		@Path() id_or_slug: string,
-		@Path() index_or_slug: number | string,
-	): Promise<WriteConfirmation[]> {
-		return this.fileService.deleteScreenshot(id_or_slug, index_or_slug);
+	public deleteAddonHeader(@Path() id_or_slug: string): Promise<WriteConfirmation[]> {
+		return this.fileService.deleteHeader(id_or_slug);
 	}
 
 	/**
@@ -161,10 +158,13 @@ export class AddonChangeController extends Controller {
 	 * @param index Deleted add-on screenshot index
 	 */
 	@Response<PermissionError>(403)
-	@Delete("{id_or_slug}/header/")
+	@Delete("{id_or_slug}/screenshots/{index_or_slug}")
 	@SuccessResponse(204)
 	@Security("discord", ["addon:own", "Administrator", "Art Director Council"])
-	public addonDeleteHeader(@Path() id_or_slug: string): Promise<WriteConfirmation[]> {
-		return this.fileService.deleteHeader(id_or_slug);
+	public deleteAddonScreenshot(
+		@Path() id_or_slug: string,
+		@Path() index_or_slug: number | string,
+	): Promise<WriteConfirmation[]> {
+		return this.fileService.deleteScreenshot(id_or_slug, index_or_slug);
 	}
 }

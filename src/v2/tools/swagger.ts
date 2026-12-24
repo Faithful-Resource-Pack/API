@@ -173,8 +173,8 @@ export default function formatSwaggerDoc(app: Application, path: string) {
 
 	// manual things
 	const adc = new AddonChangeController();
-	const screenDelete = swaggerDoc.paths["/addons/{id_or_slug}/screenshots/{index}"];
-	delete swaggerDoc.paths["/addons/{id_or_slug}/screenshots/{index}"];
+	const screenDelete = swaggerDoc.paths["/addons/{id_or_slug}/screenshots/{index}"].delete;
+	delete swaggerDoc.paths["/addons/{id_or_slug}/screenshots/{index}"].delete;
 
 	const headerDelete = swaggerDoc.paths["/addons/{id_or_slug}/header"].delete;
 	delete swaggerDoc.paths["/addons/{id_or_slug}/header"].delete;
@@ -204,6 +204,6 @@ export default function formatSwaggerDoc(app: Application, path: string) {
 			description: "Add or update a screenshot for the given add-on",
 		},
 	);
-	swaggerDoc.paths["/addons/{id_or_slug}/screenshots/{index}"] = screenDelete;
+	swaggerDoc.paths["/addons/{id_or_slug}/screenshots/{index}"].delete = screenDelete;
 	return swaggerDoc;
 }

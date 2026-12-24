@@ -134,12 +134,21 @@ export default class AddonService {
 			);
 	}
 
+	async getHeaderFileURL(id: number): Promise<string> {
+		const files = await this.getFiles(id);
+		const headerFile = files.find((f) => f.use === "header");
+
+		// if no header file, not found
+		if (headerFile === undefined) throw new NotFoundError("Header file not found");
+		return headerFile.source;
+	}
+
 	async getScreenshotsFiles(id: number): Promise<File[]> {
 		const files = await this.getFiles(id);
 		return files.filter((f) => f.use === "screenshot");
 	}
 
-	async getScreenshotsIds(id: number): Promise<string[]> {
+	async getScreenshotIds(id: number): Promise<string[]> {
 		const files = await this.getScreenshotsFiles(id);
 		return Object.values(files).map((f) => f.id);
 	}
@@ -162,20 +171,6 @@ export default class AddonService {
 
 		const src = screenshotFile.source;
 		return src.startsWith("/") ? process.env.DB_IMAGE_ROOT + src : src;
-	}
-
-	async getHeaderFileURL(id: number): Promise<string> {
-		const files = await this.getFiles(id);
-
-		// if no files, not found
-		if (files === undefined) throw new NotFoundError("Files not found");
-
-		const headerFile = files.find((f) => f.use === "header");
-
-		// if no header file, not found
-		if (headerFile === undefined) throw new NotFoundError("File not found");
-
-		return headerFile.source;
 	}
 
 	getAddonBySlug(slug: string): Promise<Addon | undefined> {

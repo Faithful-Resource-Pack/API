@@ -15,7 +15,7 @@ export class GalleryController extends Controller {
 	 * @param tag Tag to search
 	 * @param search Texture name or ID to search
 	 */
-	@Get("search/{pack}/{version}/{tag}/")
+	@Get("search/{pack}/{version}/{tag}")
 	public search(
 		@Path() pack: PackID,
 		@Path() version: string,
