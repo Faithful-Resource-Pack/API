@@ -1,5 +1,5 @@
 import { WriteConfirmation } from "firestorm-db";
-import { File } from "./files";
+import { File, UserInfo } from ".";
 
 export interface AddonDownload {
 	key: string;
@@ -59,7 +59,9 @@ export interface AddonUpdateParam extends AddonCreationParam {
 	slug?: string; // only used for admin edits
 }
 
-export interface AddonAll extends Addon {
+// need to omit authors to add back the new type
+export interface AddonAll extends Omit<Addon, "authors"> {
+	authors: UserInfo[];
 	files: File[];
 }
 

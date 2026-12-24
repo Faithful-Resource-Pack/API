@@ -9,7 +9,6 @@ import {
 	Contribution,
 	User,
 	DatabaseUserUpdate,
-	UserProfile,
 	UserRepository,
 	UserInfo,
 } from "../interfaces";
@@ -27,26 +26,30 @@ const mapUser = (user: Partial<User> & { id: string }): User => ({
 	anonymous: user.anonymous || false,
 });
 
-export default class UserFirestormRepository implements UserRepository {
-	async getNameById(id: string): Promise<UserInfo> {
-		const res = await users.get(id);
-		return {
-			id: res.id,
-			username: res.anonymous ? undefined : res.username,
-			uuid: res.anonymous ? undefined : res.uuid,
-		};
-	}
+const mapInfo = (user: User) => ({
+	id: user.id,
+	username: user.anonymous ? undefined : user.username,
+	uuid: user.anonymous ? undefined : user.uuid,
+});
 
+export default class UserFirestormRepository implements UserRepository {
 	getRaw(): Promise<Record<string, User>> {
 		return users.readRaw();
 	}
 
-	async getNames(): Promise<UserInfo[]> {
+	async getInfo(id: string): Promise<UserInfo> {
+		const res = await users.get(id);
+		return mapInfo(res);
+	}
+
+	async getInfoBulk(ids: string[]): Promise<UserInfo[]> {
+		const foundUsers = await users.searchKeys(ids);
+		return foundUsers.map(mapInfo);
+	}
+
+	async getInfoAll(): Promise<UserInfo[]> {
 		const fields = await users.select({ fields: ["id", "username", "uuid", "anonymous"] });
-		return Object.values(fields).map(({ id, username, uuid, anonymous }) => {
-			if (anonymous) return { id };
-			return { id, username, uuid };
-		});
+		return Object.values(fields).map(mapInfo);
 	}
 
 	async getUserById(id: string): Promise<User> {
@@ -70,7 +73,7 @@ export default class UserFirestormRepository implements UserRepository {
 			if (!(err instanceof NotFoundError)) throw err;
 		}
 
-		const existingUsers = await this.getNames();
+		const existingUsers = await this.getInfoAll();
 
 		// if discord username is already taken add a few random characters at the end
 		const username = existingUsers.some(
@@ -201,7 +204,7 @@ export default class UserFirestormRepository implements UserRepository {
 		return u.addons();
 	}
 
-	async getAddonsApprovedById(id: string): Promise<Addon[]> {
+	async getApprovedAddonsById(id: string): Promise<Addon[]> {
 		const arr = await this.getAddonsById(id);
 		return arr.filter((el) => el.approval.status === "approved");
 	}
@@ -251,13 +254,5 @@ export default class UserFirestormRepository implements UserRepository {
 
 		// [remove user, transfer addons]
 		return Promise.all(proms);
-	}
-
-	async getUserProfiles(searchedUsers: string[]): Promise<UserProfile[]> {
-		const u = await users.searchKeys(searchedUsers);
-		return u.map(({ id, anonymous, username, bio, uuid, media }) => {
-			if (anonymous) return { id };
-			return { id, username, uuid, media, bio };
-		});
 	}
 }

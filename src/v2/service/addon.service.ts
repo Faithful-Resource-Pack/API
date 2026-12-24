@@ -12,7 +12,7 @@ import {
 	CreationAddon,
 	CreationFile,
 	FileParent,
-	UserProfile,
+	UserInfo,
 } from "../interfaces";
 import { BadRequestError, NotFoundError } from "../tools/errorTypes";
 import UserService from "./user.service";
@@ -58,6 +58,10 @@ export default class AddonService {
 		return [Number(addon.id), addon];
 	}
 
+	getRaw(): Promise<Record<string, Addon>> {
+		return this.addonRepo.getRaw();
+	}
+
 	public async getAddonFromSlugOrId(idOrSlug: string): Promise<Addon> {
 		const [id, addon] = await this.resolveId(idOrSlug);
 
@@ -65,30 +69,19 @@ export default class AddonService {
 		return addon === undefined ? this.getAddon(id) : addon;
 	}
 
-	public async getApprovedAddonFromSlugOrId(idOrSlug: string): Promise<Addon> {
-		const addon = await this.getAddonFromSlugOrId(idOrSlug);
-		if (addon.approval.status === "approved") return addon;
-
-		throw new NotFoundError("This add-on is not publicly available");
-	}
-
-	getRaw(): Promise<Record<string, Addon>> {
-		return this.addonRepo.getRaw();
-	}
-
 	async getAddon(id: number): Promise<Addon> {
 		if (Number.isNaN(id) || id < 0) throw new Error("Add-on IDs are integers greater than 0");
 		return this.addonRepo.getAddonById(id);
 	}
 
-	async getAddonAuthors(id: number): Promise<string[]> {
+	async getAuthors(id: number): Promise<string[]> {
 		const addon = await this.getAddon(id);
 		return addon.authors;
 	}
 
-	async getAddonAuthorsProfiles(idOrSlug: string): Promise<UserProfile[]> {
-		const addon = await this.getAddonFromSlugOrId(idOrSlug);
-		return this.userService.getUserProfiles(addon.authors);
+	async getAuthorProfiles(id: number): Promise<UserInfo[]> {
+		const addon = await this.getAddon(id);
+		return this.userService.getInfoBulk(addon.authors);
 	}
 
 	async getStats<IsAdmin extends boolean>(

@@ -1,14 +1,6 @@
 import { WriteConfirmation } from "firestorm-db";
 import { APIUser } from "discord-api-types/v10";
-import {
-	Addon,
-	Contribution,
-	UpdateUserProfile,
-	User,
-	UserProfile,
-	UserStats,
-	UserInfo,
-} from "../interfaces";
+import { Addon, Contribution, UserUpdate, User, UserStats, UserInfo } from "../interfaces";
 import UserFirestormRepository from "../repository/user.repository";
 import ContributionService from "./contribution.service";
 import { BadRequestError } from "../tools/errorTypes";
@@ -47,12 +39,16 @@ export default class UserService {
 		);
 	}
 
-	public getNames(): Promise<UserInfo[]> {
-		return this.repo.getNames();
+	public getInfoAll(): Promise<UserInfo[]> {
+		return this.repo.getInfoAll();
 	}
 
-	public getNameById(id: string): Promise<UserInfo> {
-		return this.repo.getNameById(id);
+	public getInfoBulk(users: string[]): Promise<UserInfo[]> {
+		return this.repo.getInfoBulk(users);
+	}
+
+	public getInfo(id: string): Promise<UserInfo> {
+		return this.repo.getInfo(id);
 	}
 
 	public getRoles(): Promise<string[]> {
@@ -89,12 +85,8 @@ export default class UserService {
 		return contributions.filter((contrib) => contrib.authors.includes(id));
 	}
 
-	public getUserProfiles(users: string[]): Promise<UserProfile[]> {
-		return this.repo.getUserProfiles(users);
-	}
-
 	public getAddons(id: string): Promise<Addon[]> {
-		return this.repo.getAddonsApprovedById(id);
+		return this.repo.getApprovedAddonsById(id);
 	}
 
 	public getAllAddons(id: string): Promise<Addon[]> {
@@ -109,7 +101,7 @@ export default class UserService {
 		return this.repo.getProfileOrCreate(user);
 	}
 
-	public async setProfileById(id: string, body: UpdateUserProfile): Promise<User> {
+	public async setProfileById(id: string, body: UserUpdate): Promise<User> {
 		// save a request by fetching raw and using property directly
 		const users = await this.getRaw();
 		const user = users[id];

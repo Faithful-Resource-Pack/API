@@ -18,7 +18,7 @@ import { BadRequestError, NotAvailableError } from "../tools/errorTypes";
 import {
 	Addon,
 	Contribution,
-	UpdateUserProfile,
+	UserUpdate,
 	User,
 	DatabaseUserUpdate,
 	UserStats,
@@ -49,7 +49,7 @@ export class UserController extends Controller {
 	@Post("profile")
 	@Security("discord", [])
 	public setProfile(
-		@Body() body: UpdateUserProfile,
+		@Body() body: UserUpdate,
 		@Request() request: ExRequestWithAuth<string>,
 	): Promise<User> {
 		return this.service.setProfileById(request.user, body);
@@ -85,11 +85,11 @@ export class UserController extends Controller {
 	}
 
 	/**
-	 * Get all usernames, UUIDs, and IDs
+	 * Get all public usernames, UUIDs, and IDs
 	 */
 	@Get("names")
 	public getNames(): Promise<UserInfo[]> {
-		return this.service.getNames();
+		return this.service.getInfoAll();
 	}
 
 	/**
@@ -162,7 +162,7 @@ export class UserController extends Controller {
 	 */
 	@Get("{id}/name")
 	public getName(@Path() id: string): Promise<UserInfo> {
-		return this.service.getNameById(id);
+		return this.service.getInfo(id);
 	}
 
 	/**

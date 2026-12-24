@@ -19,7 +19,7 @@ import {
 	AddonStatus,
 	AddonStatusValues,
 	File,
-	UserProfile,
+	UserInfo,
 } from "../interfaces";
 
 import AddonService from "../service/addon.service";
@@ -87,8 +87,9 @@ export class AddonController extends Controller {
 	@Response<PermissionError>(403)
 	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
 	@Get("{id_or_slug}/authors")
-	public getAddonAuthorsProfiles(@Path() id_or_slug: string): Promise<UserProfile[]> {
-		return this.service.getAddonAuthorsProfiles(id_or_slug);
+	public async getAuthorProfiles(@Path() id_or_slug: string): Promise<UserInfo[]> {
+		const [addonID] = await this.service.resolveId(id_or_slug);
+		return this.service.getAuthorProfiles(addonID);
 	}
 
 	/**
@@ -98,7 +99,7 @@ export class AddonController extends Controller {
 	@Response<PermissionError>(403)
 	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
 	@Get("{id_or_slug}/files")
-	public async getAddonPropertyById(@Path() id_or_slug: string): Promise<Addon | File[]> {
+	public async getAddonFiles(@Path() id_or_slug: string): Promise<Addon | File[]> {
 		const [addonID] = await this.service.resolveId(id_or_slug);
 		return this.fileService.getFiles(addonID);
 	}
@@ -112,8 +113,11 @@ export class AddonController extends Controller {
 	@Get("{id_or_slug}/all")
 	public async getFullAddon(@Path() id_or_slug: string): Promise<AddonAll> {
 		const addon = await this.service.getAddonFromSlugOrId(id_or_slug);
-		const files = await this.fileService.getFiles(Number(addon.id));
-		return { ...addon, files };
+		const [authors, files] = await Promise.all([
+			this.service.getAuthorProfiles(Number(addon.id)),
+			this.fileService.getFiles(Number(addon.id)),
+		]);
+		return { ...addon, authors, files };
 	}
 
 	/**

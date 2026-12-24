@@ -1,27 +1,5 @@
 import firestorm from "firestorm-db";
-import { AddonAll, File, FirestormAddon } from "../interfaces";
-import { files } from ".";
+import { FirestormAddon } from "../interfaces";
 import "./config";
 
-export const addons = firestorm.collection<FirestormAddon>("addons", (el) => {
-	el.getFiles = (): Promise<File[]> =>
-		files.search([
-			{
-				field: "parent.id",
-				criteria: "==",
-				value: el[firestorm.ID_FIELD],
-			},
-			{
-				field: "parent.type",
-				criteria: "==",
-				value: "addons",
-			},
-		]);
-
-	el.all = async (): Promise<AddonAll> => ({
-		...el,
-		files: await el.getFiles(),
-	});
-
-	return el;
-});
+export const addons = firestorm.collection<FirestormAddon>("addons");
