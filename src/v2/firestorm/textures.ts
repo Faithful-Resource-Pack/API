@@ -116,16 +116,18 @@ export const textures = firestorm.collection<FirestormTexture>("textures", (el) 
 		);
 
 	el.all = async (): Promise<TextureAll> => {
-		const textureUses = await el.uses();
+		// paths depend on uses and mcmeta depends on paths but everything else async can be parallel
+		const [textureUses, textureContributions] = await Promise.all([el.uses(), el.contributions()]);
 		const texturePaths = await el.paths(textureUses);
+		const textureMcmeta = await el.mcmeta(texturePaths);
 		return {
 			id: el.id,
 			name: el.name,
 			tags: el.tags,
 			uses: textureUses,
 			paths: texturePaths,
-			mcmeta: await el.mcmeta(texturePaths),
-			contributions: await el.contributions(),
+			contributions: textureContributions,
+			mcmeta: textureMcmeta,
 		};
 	};
 
