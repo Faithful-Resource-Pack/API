@@ -1,4 +1,4 @@
-import { MinecraftEdition } from "./textures";
+import { MinecraftEdition } from ".";
 
 export interface NewVersionParam {
 	edition: MinecraftEdition;

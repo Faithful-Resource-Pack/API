@@ -1,6 +1,5 @@
 import { WriteConfirmation } from "firestorm-db";
-import { CreationPath, FirestormPath } from "./paths";
-import { MinecraftEdition } from "./textures";
+import { MinecraftEdition, CreationPath, FirestormPath } from ".";
 
 export interface BaseUse {
 	name: string; // use name

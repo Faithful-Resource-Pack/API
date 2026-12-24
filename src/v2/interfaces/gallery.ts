@@ -1,8 +1,5 @@
 import { Use } from "./uses";
-import { MinecraftEdition, MCMETA, Texture } from "./textures";
-import { Contribution } from "./contributions";
-import { PackID } from "./packs";
-import { Path } from "./paths";
+import { MinecraftEdition, MCMETA, Texture, Contribution, PackID, Path } from ".";
 
 export interface GalleryResult {
 	textureID: string;

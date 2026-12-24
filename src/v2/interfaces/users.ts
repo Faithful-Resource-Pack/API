@@ -1,7 +1,6 @@
 import { WriteConfirmation } from "firestorm-db";
 import { APIUser } from "discord-api-types/v10";
-import { Contribution } from "./contributions";
-import { Addon } from "./addons";
+import { Addon, Contribution } from ".";
 
 export interface User {
 	id: string; // discord user id

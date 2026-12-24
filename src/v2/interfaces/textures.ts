@@ -1,8 +1,14 @@
 import { WriteConfirmation } from "firestorm-db";
-import { EntireUseToCreate, FirestormUse, Use } from "./uses";
-import { FirestormPath, Path } from "./paths";
-import { Contribution, FirestormContribution } from "./contributions";
-import { PackID } from "./packs";
+import {
+	EntireUseToCreate,
+	FirestormUse,
+	Use,
+	FirestormPath,
+	Path,
+	Contribution,
+	FirestormContribution,
+	PackID,
+} from ".";
 
 export interface TextureCreationParam {
 	name: string; // texture name

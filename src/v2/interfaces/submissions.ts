@@ -1,5 +1,5 @@
 import { WriteConfirmation } from "firestorm-db";
-import { PackAll, PackID } from "./packs";
+import { PackAll, PackID } from ".";
 
 export interface SubmissionChannels {
 	submit: string;

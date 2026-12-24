@@ -1,6 +1,5 @@
 import { WriteConfirmation } from "firestorm-db";
-import { FirstCreationSubmission, Submission } from "./submissions";
-import { MinecraftEdition } from "./textures";
+import { MinecraftEdition, FirstCreationSubmission, Submission } from ".";
 
 // this way you don't have to add a new pack every time a new one gets created
 export type PackID = string;

@@ -1,4 +1,4 @@
-import { Mod } from "./mods";
+import { Mod } from ".";
 
 export interface Modpack {
 	id: string; // modpack id (curseforge project id)

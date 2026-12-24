@@ -1,5 +1,5 @@
 import { WriteConfirmation } from "firestorm-db";
-import { PackID } from "./packs";
+import { PackID } from ".";
 
 export interface ContributionCreationParams {
 	date: number; // unix timestamp
