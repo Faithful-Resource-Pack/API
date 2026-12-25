@@ -136,7 +136,7 @@ export default class AddonFileService {
 		await this.fileService.upload(uploadLocation, filename, buffer, true);
 
 		const newFile: CreationFile = {
-			name: `screen${newName}`,
+			name: `screen-${newName}`,
 			use: "screenshot",
 			parent: {
 				id: addon.id,
