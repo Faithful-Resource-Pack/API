@@ -33,7 +33,6 @@ export interface CreationAddon {
 	options: {
 		packs: string[]; // supported packs
 		tags: string[]; // add-on tags
-		optifine: boolean; // true if the pack require optifine to work properly
 	};
 	embed_description?: string;
 	created?: number;
