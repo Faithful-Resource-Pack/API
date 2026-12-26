@@ -17,6 +17,7 @@ import {
 import { BadRequestError, NotFoundError } from "../tools/errorTypes";
 import UserService from "./user.service";
 import FileService from "./file.service";
+import SettingsService from "./settings.service";
 import AddonFirestormRepository from "../repository/addon.repository";
 import sendDiscordNotification from "../tools/sendDiscordNotification";
 
@@ -42,9 +43,13 @@ export default class AddonService {
 	// only use for addon creation/full deletion, all other operations go in addonFiles.service.ts
 	private readonly fileService = new FileService();
 	private readonly userService = new UserService();
+	private readonly settingsService = new SettingsService();
 
 	private readonly addonRepo = new AddonFirestormRepository();
 
+	getRaw(): Promise<Record<string, Addon>> {
+		return this.addonRepo.getRaw();
+	}
 	/** @note only use this if you need the id, use getAddonFromSlugOrId and its id property otherwise */
 	public async resolveId(idOrSlug: string): Promise<[number, Addon | undefined]> {
 		const intID = Number(idOrSlug);
@@ -56,10 +61,6 @@ export default class AddonService {
 		const addon = await this.getAddonBySlug(idOrSlug);
 		if (!addon) throw new NotFoundError(`Add-on ${idOrSlug} not found`);
 		return [Number(addon.id), addon];
-	}
-
-	getRaw(): Promise<Record<string, Addon>> {
-		return this.addonRepo.getRaw();
 	}
 
 	public async getAddonFromSlugOrId(idOrSlug: string): Promise<Addon> {
@@ -107,6 +108,10 @@ export default class AddonService {
 				},
 				{ ...starter, numbers: {} } as AddonStatsAdmin,
 			);
+	}
+
+	async getTags(): Promise<string[]> {
+		return this.settingsService.get<string[]>(["addon_tags"]);
 	}
 
 	getAddonBySlug(slug: string): Promise<Addon | undefined> {

@@ -8,9 +8,9 @@ export default class SettingsService {
 		return this.settingsRepository.getRaw();
 	}
 
-	async get(keys: string[]): Promise<unknown> {
+	async get<T = unknown>(keys: string[]): Promise<T> {
 		const raw = await this.getRaw();
-		return keys.reduce((acc, cur) => acc[cur], raw);
+		return keys.reduce((acc, cur) => acc[cur], raw) as T;
 	}
 
 	update(body: Record<string, unknown>): Promise<WriteConfirmation> {

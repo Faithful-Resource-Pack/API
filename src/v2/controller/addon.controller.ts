@@ -65,6 +65,11 @@ export class AddonController extends Controller {
 		return cache.handle("addon-stats-admin", () => this.service.getStats(true));
 	}
 
+	@Get("tags")
+	public getTags(): Promise<string[]> {
+		return this.service.getTags();
+	}
+
 	/**
 	 * Get any add-on by ID, status, or slug (needs to be authenticated for non-approved add-on)
 	 * @param id_or_slug Requested add-on ID, slug, or status
