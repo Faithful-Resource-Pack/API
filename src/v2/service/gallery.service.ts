@@ -1,5 +1,6 @@
 import { textures, urlFromTextureData } from "../firestorm";
 import {
+	Contribution,
 	GalleryModalResult,
 	GalleryResult,
 	MCMETA,
@@ -9,6 +10,7 @@ import {
 	Use,
 } from "../interfaces";
 import { NotFoundError } from "../tools/errorTypes";
+import ContributionService from "./contribution.service";
 import PackService from "./pack.service";
 import PathService from "./path.service";
 import TextureService from "./texture.service";
@@ -25,6 +27,8 @@ export default class GalleryService {
 	private readonly versionService = new VersionService();
 
 	private readonly packService = new PackService();
+
+	private readonly contributionService = new ContributionService();
 
 	async urlsFromTextures(
 		pack: PackID,
@@ -78,6 +82,8 @@ export default class GalleryService {
 		const pathsFound = await this.pathService.getPathsByUseIdsAndVersion(useIDs, version);
 		if (Object.keys(pathsFound).length === 0) return [];
 
+		const contributionsFound = await this.contributionService.getCurrent();
+
 		/**
 		 * From this we can go up, to filter with the found results
 		 * because a texture may not have a matching use or a use a matching path
@@ -111,7 +117,7 @@ export default class GalleryService {
 				const use = useObj[t.id];
 
 				if (use && useToPath[use.id]) {
-					acc.textureToUse[String(t.id)] = use;
+					acc.textureToUse[t.id] = use;
 					acc.texturesFiltered.push(t);
 				}
 
@@ -121,6 +127,14 @@ export default class GalleryService {
 				textureToUse: {} as Record<string, Use>,
 				texturesFiltered: [] as Texture[],
 			},
+		);
+
+		const contributionsFiltered = contributionsFound.reduce<Record<string, Contribution>>(
+			(acc, c) => {
+				if (c.pack === pack) acc[c.texture] = c;
+				return acc;
+			},
+			{},
 		);
 
 		const animations: Record<string, MCMETA> = {};
@@ -143,19 +157,14 @@ export default class GalleryService {
 
 		const urls = await this.urlsFromTextures(pack, version, ids, textureToUse, useToPath);
 
-		return texturesFiltered.map((t, i) => {
-			const useID = textureToUse[t.id].id;
-			const pathID = useToPath[useID].id;
-			return {
-				textureID: t.id,
-				useID,
-				pathID,
-				name: String(t.name),
-				tags: t.tags,
-				mcmeta: animations[t.id] ?? null,
-				url: urls[i],
-			};
-		});
+		return texturesFiltered.map((t, i) => ({
+			id: t.id,
+			name: t.name,
+			tags: t.tags,
+			contribution: contributionsFiltered[t.id] ?? null,
+			mcmeta: animations[t.id] ?? null,
+			url: urls[i],
+		}));
 	}
 
 	public async searchModal(id: number, version: string): Promise<GalleryModalResult> {

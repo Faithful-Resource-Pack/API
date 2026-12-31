@@ -2,12 +2,11 @@ import { Use } from "./uses";
 import { MinecraftEdition, MCMETA, Texture, Contribution, PackID, Path } from ".";
 
 export interface GalleryResult {
-	textureID: string;
-	useID: string;
-	pathID: string;
+	id: string;
 	name: string;
 	tags: string[];
-	mcmeta: MCMETA; // unused currently
+	contribution: Contribution | null; // only latest contribution
+	mcmeta: MCMETA | null;
 	url: string;
 }
 
