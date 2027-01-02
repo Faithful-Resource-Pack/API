@@ -158,7 +158,7 @@ export class AddonController extends Controller {
 	@Response<PermissionError>(403)
 	@Security("discord", ["addon:approved", "Administrator", "Art Director Council"])
 	@Get("{id_or_slug}/files")
-	public async getAddonFiles(@Path() id_or_slug: string): Promise<Addon | File[]> {
+	public async getAddonFiles(@Path() id_or_slug: string): Promise<File[]> {
 		const [addonID] = await this.service.resolveId(id_or_slug);
 		return this.fileService.getFiles(addonID);
 	}
